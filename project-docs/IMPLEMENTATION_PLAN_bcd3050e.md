@@ -1,7 +1,7 @@
 
 # Mystery Rooms — Implementation Plan
 
-**Status:** Planning only. No app scaffold, packages, Supabase project, migrations, or application code have been created. This plan does not authorize implementation.
+**Status:** Active implementation and verification. Phases 1–11 are merged. The Phase 12 security test suite and internal-helper privilege lockdown are merged and have passed against the connected Supabase project. Phase 12 sign-off is not yet complete: Supabase still reports three SECURITY DEFINER views as critical, and `app_private` remains in Data API Exposed Schemas. Phase 13 browser end-to-end testing and deployment preparation remain pending. No class deployment, live round, or schedule generation has been started.
 
 **Rules version:** 2, aligned with `PROJECT_SPEC.md`, `DATABASE_SCHEMA.md`, and `SECURITY_RULES.md`.
 
