@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mystery Rooms</title>
+    <script>
+      // Restore deep links redirected by the GitHub Pages 404 fallback.
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var route = params.get('__route');
+        if (route) {
+          window.history.replaceState(null, '', '/mystery-rooms' + route);
+        }
+      })();
+    </script>
     <meta
       name="description"
       content="Classroom living-room deduction game with teacher-led question counting and per-role student rotation."
