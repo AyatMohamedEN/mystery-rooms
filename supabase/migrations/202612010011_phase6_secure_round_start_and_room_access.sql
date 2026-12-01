@@ -36,6 +36,11 @@ SET search_path = ''
 AS $$
   SELECT
     p_image_key IS NOT NULL
+    AND EXISTS (
+      SELECT 1
+      FROM public.room_catalog catalog_room
+      WHERE catalog_room.image_key = p_image_key
+    )
     AND (
       EXISTS (
         SELECT 1
