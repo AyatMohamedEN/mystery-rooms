@@ -126,6 +126,27 @@ BEGIN
     RAISE EXCEPTION 'Repeated call must return the same 8 pairings';
   END IF;
 
+  -- A signed-in account without a teacher profile (including an ephemeral student)
+  -- must not be able to invoke the teacher-only schedule operation.
+  PERFORM set_config(
+    'request.jwt.claims',
+    jsonb_build_object(
+      'sub', '99999999-9999-4999-8999-999999999999',
+      'role', 'authenticated'
+    )::text,
+    true
+  );
+  PERFORM set_config('request.jwt.claim.sub', '99999999-9999-4999-8999-999999999999', true);
+
+  BEGIN
+    PERFORM 1 FROM public.lock_roster_and_build_schedule(v_session);
+    RAISE EXCEPTION 'Non-teacher schedule request unexpectedly succeeded';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'Non-teacher schedule request unexpectedly succeeded' THEN
+      RAISE;
+    END IF;
+  END;
+
   -- Roster edits must be blocked after schedule lock.
   BEGIN
     INSERT INTO public.session_students (session_id, display_name)
