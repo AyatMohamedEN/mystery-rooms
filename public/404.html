@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mystery Rooms</title>
+    <script>
+      // GitHub Pages serves 404.html for direct visits to client-side routes.
+      // Preserve the route and let index.html restore it after redirect.
+      (function () {
+        var base = '/mystery-rooms';
+        var path = window.location.pathname;
+        if (path.indexOf(base + '/') === 0) {
+          var route = path.slice(base.length) + window.location.search + window.location.hash;
+          window.location.replace(base + '/?__route=' + encodeURIComponent(route));
+        }
+      })();
+    </script>
+  </head>
+  <body>Loading Mystery Rooms…</body>
+</html>

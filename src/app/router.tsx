@@ -16,6 +16,20 @@ interface RouterContextValue {
 
 const RouterContext = createContext<RouterContextValue | null>(null);
 
+const BASE_URL = import.meta.env.BASE_URL;
+const BASE_PATH = BASE_URL.endsWith('/') ? BASE_URL.slice(0, -1) : BASE_URL;
+
+function toBrowserPath(path: string): string {
+  if (BASE_PATH === '') return path;
+  return path === '/' ? `${BASE_PATH}/` : `${BASE_PATH}${path}`;
+}
+
+function fromBrowserPath(path: string): string {
+  if (BASE_PATH && (path === BASE_PATH || path === `${BASE_PATH}/`)) return '/';
+  if (BASE_PATH && path.startsWith(`${BASE_PATH}/`)) return path.slice(BASE_PATH.length);
+  return path;
+}
+
 function normalizePath(path: string): string {
   if (!path) return '/';
   const cleaned = path.split('?')[0].split('#')[0];
@@ -27,12 +41,12 @@ function normalizePath(path: string): string {
 
 export function RouterProvider({children}: {children: ReactNode}) {
   const [pathname, setPathname] = useState<string>(() =>
-    normalizePath(window.location.pathname),
+    normalizePath(fromBrowserPath(window.location.pathname)),
   );
 
   useEffect(() => {
     const handlePopState = () => {
-      setPathname(normalizePath(window.location.pathname));
+      setPathname(normalizePath(fromBrowserPath(window.location.pathname)));
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -41,8 +55,9 @@ export function RouterProvider({children}: {children: ReactNode}) {
 
   const navigate = useCallback((to: string) => {
     const nextPath = normalizePath(to);
-    if (nextPath !== normalizePath(window.location.pathname)) {
-      window.history.pushState({}, '', nextPath);
+    const browserPath = toBrowserPath(nextPath);
+    if (browserPath !== window.location.pathname) {
+      window.history.pushState({}, '', browserPath);
       setPathname(nextPath);
       window.scrollTo({top: 0, behavior: 'auto'});
     }
@@ -90,7 +105,7 @@ export function Link({to, onClick, children, ...rest}: LinkProps) {
   };
 
   return (
-    <a href={to} onClick={handleClick} {...rest}>
+    <a href={toBrowserPath(to)} onClick={handleClick} {...rest}>
       {children}
     </a>
   );
