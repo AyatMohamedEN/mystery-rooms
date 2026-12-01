@@ -16,3 +16,6 @@ verify_jwt = false
 
 [functions.teacher-session-admin]
 verify_jwt = false
+
+[functions.room-catalog-import]
+verify_jwt = false
