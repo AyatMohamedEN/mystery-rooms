@@ -259,3 +259,114 @@ export async function buildTeacherSchedule(sessionId: string): Promise<TeacherSc
   if (error) throw new Error(error.message);
   return (data ?? []) as TeacherSchedulePair[];
 }
+
+
+export interface TeacherRoundDetails {
+  id: string;
+  status: 'active' | 'paused';
+  question_count: number;
+  secretRoom: {
+    label: string;
+    imageUrl: string;
+  } | null;
+  eliminatedRooms: string[];
+}
+
+export async function startTeacherRound(sessionId: string): Promise<string> {
+  const supabase = getTeacherSupabase();
+  const {data, error} = await supabase.rpc('start_round', {
+    p_session_id: sessionId,
+    p_request_id: crypto.randomUUID(),
+  });
+  if (error || !data) throw new Error(error?.message ?? 'Unable to start the next round.');
+  return data as string;
+}
+
+export async function loadTeacherRoundDetails(sessionId: string): Promise<TeacherRoundDetails | null> {
+  const supabase = getTeacherSupabase();
+  const {data: round, error: roundError} = await supabase
+    .from('rounds')
+    .select('id, status, question_count')
+    .eq('session_id', sessionId)
+    .in('status', ['active', 'paused'])
+    .order('started_at', {ascending: false})
+    .limit(1)
+    .maybeSingle();
+
+  if (roundError) throw new Error(roundError.message);
+  if (!round) return null;
+
+  const {data: secret, error: secretError} = await supabase
+    .from('teacher_secret_room')
+    .select('label, image_key')
+    .eq('session_id', sessionId)
+    .eq('round_id', round.id)
+    .maybeSingle();
+
+  if (secretError) throw new Error(secretError.message);
+
+  let secretRoom: TeacherRoundDetails['secretRoom'] = null;
+  if (secret?.image_key) {
+    const {data: signed, error: signedError} = await supabase.storage
+      .from('room-images')
+      .createSignedUrl(secret.image_key, 60 * 60);
+    if (signedError) throw new Error(signedError.message);
+    secretRoom = {label: secret.label, imageUrl: signed.signedUrl};
+  }
+
+  const {data: eliminations, error: eliminationError} = await supabase
+    .from('eliminations')
+    .select('room_id')
+    .eq('round_id', round.id)
+    .is('undone_at', null);
+  if (eliminationError) throw new Error(eliminationError.message);
+
+  const eliminatedIds = (eliminations ?? []).map((row) => row.room_id);
+  let eliminatedRooms: string[] = [];
+  if (eliminatedIds.length > 0) {
+    const {data: rooms, error: roomsError} = await supabase
+      .from('room_catalog')
+      .select('id, label')
+      .in('id', eliminatedIds)
+      .order('sort_order', {ascending: true});
+    if (roomsError) throw new Error(roomsError.message);
+    eliminatedRooms = (rooms ?? []).map((room) => room.label);
+  }
+
+  return {
+    id: round.id,
+    status: round.status as 'active' | 'paused',
+    question_count: round.question_count,
+    secretRoom,
+    eliminatedRooms,
+  };
+}
+
+export async function changeTeacherQuestionCount(
+  roundId: string,
+  change: {delta: number} | {value: number},
+): Promise<number> {
+  const supabase = getTeacherSupabase();
+  const {data, error} = await supabase.rpc('set_question_count', {
+    p_round_id: roundId,
+    p_question_count: 'value' in change ? change.value : null,
+    p_delta: 'delta' in change ? change.delta : null,
+  });
+  if (error) throw new Error(error.message);
+  return data as number;
+}
+
+export async function pauseTeacherRound(roundId: string): Promise<void> {
+  const {error} = await getTeacherSupabase().rpc('pause_round', {p_round_id: roundId});
+  if (error) throw new Error(error.message);
+}
+
+export async function resumeTeacherRound(roundId: string): Promise<void> {
+  const {error} = await getTeacherSupabase().rpc('resume_round', {p_round_id: roundId});
+  if (error) throw new Error(error.message);
+}
+
+export async function abandonTeacherRound(roundId: string): Promise<void> {
+  const {error} = await getTeacherSupabase().rpc('abandon_round', {p_round_id: roundId});
+  if (error) throw new Error(error.message);
+}
