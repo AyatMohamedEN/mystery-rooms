@@ -1,19 +1,26 @@
 /**
- * Static Vocabulary Guide copy for the Detective module.
+ * Builds the Detective's consolidated vocabulary hint from the saved room contents.
  *
- * Confirmed rules (PROJECT_SPEC.md section 7 & IMPLEMENTATION_PLAN.md Phase 1):
- * - This is static hint copy for spoken questions in the external meeting.
- * - It is not a question table, and selecting an item does not submit anything.
+ * Preserve each teacher-entered item exactly: no quantity prefixes, singular/plural
+ * conversion, spelling normalization, or invented vocabulary.
  */
+export function buildVocabularyGuide(
+  roomContents: readonly (readonly string[])[],
+): string[] {
+  const seen = new Set<string>();
+  const items: string[] = [];
 
-export const VOCABULARY_GUIDE = [
-  'Sofa',
-  'Two chairs',
-  'Three books',
-  'TV',
-  'Two lamps',
-  'Table',
-  'Two plants',
-] as const;
+  for (const roomItems of roomContents) {
+    for (const rawItem of roomItems) {
+      const item = rawItem.trim();
+      if (item && !seen.has(item)) {
+        seen.add(item);
+        items.push(item);
+      }
+    }
+  }
 
-export type VocabularyGuideItem = (typeof VOCABULARY_GUIDE)[number];
+  return items;
+}
+
+export type VocabularyGuideItem = string;
