@@ -49,8 +49,7 @@ AS $$
         FROM public.round_assignments ra
         JOIN public.rounds r ON r.id = ra.round_id
         JOIN public.session_students ss ON ss.id = ra.session_student_id
-        JOIN public.room_catalog rc ON rc.id = p_image_key::uuid
-        WHERE rc.image_key = p_image_key
+        JOIN public.room_catalog rc ON rc.image_key = p_image_key
           AND ra.session_student_id = app_private.current_session_student_id()
           AND ss.session_id = app_private.current_student_session_id()
           AND r.session_id = ss.session_id
