@@ -1,0 +1,6 @@
+{
+  "name": "Mystery Rooms",
+  "description": "Classroom living-room deduction game with teacher-led question counting and per-role student rotation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

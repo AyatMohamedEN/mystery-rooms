@@ -1,0 +1,18 @@
+# Mystery Rooms Supabase Configuration (Phase 3)
+# JWT verification is enforced explicitly inside each Edge Function via supabaseAdmin.auth.getUser()
+# for full compatibility with ECC (ES256), RS256, and HS256 JWT signing keys.
+
+[functions.teacher-access-code]
+verify_jwt = false
+
+[functions.student-join-flow]
+verify_jwt = false
+
+[functions.student-claim-join]
+verify_jwt = false
+
+[functions.student-session-renew]
+verify_jwt = false
+
+[functions.teacher-session-admin]
+verify_jwt = false
