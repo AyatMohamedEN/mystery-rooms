@@ -3,7 +3,24 @@
 
 BEGIN;
 
-DO $$
+-- Internal helper schema must not grant direct execution to PUBLIC/anon/authenticated.
+-- Restore only the read-only helper functions needed by authenticated RLS and views.
+REVOKE USAGE ON SCHEMA app_private FROM PUBLIC, anon;
+GRANT USAGE ON SCHEMA app_private TO authenticated, service_role;
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA app_private FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION
+  app_private.current_teacher_id(),
+  app_private.current_session_student_id(),
+  app_private.current_active_student_session_id(),
+  app_private.is_session_teacher(uuid),
+  app_private.is_active_or_paused_detective(),
+  app_private.is_detective_for_round(uuid, boolean),
+  app_private.is_secret_keeper_for_round(uuid, boolean),
+  app_private.current_active_detective_round_id(),
+  app_private.can_read_room_image(text)
+TO authenticated;
+
+DO $
 DECLARE
   v_teacher uuid := gen_random_uuid();
   v_session uuid := gen_random_uuid();
@@ -306,6 +323,11 @@ BEGIN
      OR has_table_privilege('anon', 'public.secrets', 'SELECT')
      OR has_table_privilege('anon', 'public.game_events', 'SELECT') THEN
     RAISE EXCEPTION 'Anonymous callers must not have game table SELECT privileges';
+  END IF;
+  IF has_schema_privilege('anon', 'app_private', 'USAGE')
+     OR has_function_privilege('anon', 'app_private.handle_new_teacher_user()', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'app_private.handle_new_teacher_user()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Internal app_private schema or trigger helpers must not be directly callable by browser roles';
   END IF;
   IF has_function_privilege('anon', 'public.secret_keeper_room()', 'EXECUTE')
      OR has_function_privilege('anon', 'public.eliminate_room(uuid,uuid,uuid)', 'EXECUTE')
