@@ -8,6 +8,7 @@ import {StudentJoinPage} from './modules/roster';
 import {SecretKeeperPage} from './modules/secret-keeper';
 import {CreateSessionPage, WaitingPage} from './modules/session';
 import {TeacherDashboardPage, TeacherSignInPage} from './modules/teacher';
+import {RoomContentPage} from './modules/rooms/RoomContentPage';
 
 function AppRoutes() {
   const {pathname} = useRouter();
@@ -21,6 +22,8 @@ function AppRoutes() {
       return <CreateSessionPage />;
     case ROUTES.teacherDashboard:
       return <TeacherDashboardPage />;
+    case ROUTES.roomContent:
+      return <RoomContentPage />;
     case ROUTES.studentJoin:
       return <StudentJoinPage />;
     case ROUTES.waiting:

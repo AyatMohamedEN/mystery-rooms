@@ -3,6 +3,7 @@ export const ROUTES = {
   teacherSignIn: '/teacher/sign-in',
   createSession: '/teacher/sessions/new',
   teacherDashboard: '/teacher/dashboard',
+  roomContent: '/teacher/room-content',
   studentJoin: '/join',
   waiting: '/waiting',
   detective: '/play/detective',
@@ -37,6 +38,12 @@ export const PHASE_1_ROUTES: RouteDescriptor[] = [
     audience: 'Teacher',
     summary:
       'Manages the Waiting List, 8-character shared access code, pending join requests, active student sessions, and rotation/round controls.',
+  },
+  {
+    path: ROUTES.roomContent,
+    label: 'Room Content',
+    audience: 'Teacher',
+    summary: 'Edit the permanent list of objects visible in each of the ten room images.',
   },
   {
     path: ROUTES.studentJoin,

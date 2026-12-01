@@ -358,9 +358,9 @@ export function TeacherDashboardPage() {
               <div>
                 <h2 className="text-lg font-semibold text-slate-900">Room Image Library</h2>
                 <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">
-                  Import the ten living-room images from the shared Dropbox folder into the private
-                  Supabase image bucket and create the matching room catalogue entries. This does
-                  not start a round or change any classroom schedule.
+                  Import the ten living-room images from Dropbox once into the permanent project library. Every
+                  classroom session reuses the same saved images; this does not start a round or
+                  change any classroom schedule.
                 </p>
                 {roomImportMessage ? (
                   <p role="status" className="mt-2 text-sm font-medium text-emerald-700">
@@ -368,14 +368,19 @@ export function TeacherDashboardPage() {
                   </p>
                 ) : null}
               </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link to={ROUTES.roomContent} className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:border-slate-400">
+                  Manage Room Content
+                </Link>
               <button
                 type="button"
                 disabled={busyAction !== null}
                 onClick={handleImportRoomImages}
                 className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {busyAction === 'import-rooms' ? 'Importing images...' : 'Import 10 Room Images'}
+                {busyAction === 'import-rooms' ? 'Importing images...' : 'Import 10 Room Images Once'}
               </button>
+              </div>
             </div>
           </div>
 
