@@ -8,4 +8,5 @@
  */
 
 export {buildVocabularyGuide, type VocabularyGuideItem} from './vocabularyGuide';
+export * from './detectiveApi';
 export {DetectivePage} from './DetectivePage';
