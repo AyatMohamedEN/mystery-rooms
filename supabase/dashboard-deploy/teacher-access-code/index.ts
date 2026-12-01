@@ -222,16 +222,10 @@ Deno.serve(async (req: Request) => {
     const action = body.action ?? 'issue';
 
     if (action === 'issue') {
-      // Ensure teacher profile exists if provisioned before trigger
-      const { data: profile } = await supabaseAdmin
-        .from('profiles')
-        .select('id')
-        .eq('id', auth.user.id)
-        .maybeSingle();
-
-      if (!profile) {
-        return jsonResponse(req, { error: 'Teacher profile not found' }, 403);
-      }
+      // The database RPC is the authoritative owner check. Avoid a separate
+      // REST profile lookup here: a failed profile REST query can otherwise
+      // be misreported as a missing teacher profile even when the session
+      // itself was created successfully for this authenticated teacher.
 
       const plaintextCode = generateSharedAccessCode();
       const codeHash = await hashSharedAccessCode(plaintextCode);
