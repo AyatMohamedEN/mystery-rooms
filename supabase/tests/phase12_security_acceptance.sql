@@ -11,6 +11,7 @@ REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA app_private FROM PUBLIC, anon, authent
 GRANT EXECUTE ON FUNCTION
   app_private.current_teacher_id(),
   app_private.current_session_student_id(),
+  app_private.current_student_session_id(),
   app_private.current_active_student_session_id(),
   app_private.is_session_teacher(uuid),
   app_private.is_active_or_paused_detective(),
