@@ -27,7 +27,7 @@ BEGIN
     RAISE EXCEPTION 'Only the assigned Detective can eliminate rooms';
   END IF;
 
-  SELECT gs.status INTO STRICT v_round_status
+  PERFORM 1
     FROM public.game_sessions gs
    WHERE gs.id = v_session_id
    FOR UPDATE;
