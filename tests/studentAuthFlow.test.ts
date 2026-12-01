@@ -337,7 +337,7 @@ test('controller deduplicates concurrent renewals and prevents stale renewal fro
   assert.equal(ok1, true);
   assert.equal(ok2, true);
   assert.equal(controller1.getSnapshot().credential?.accessToken, 'jwt-rotated');
-  assert.deepEqual(tokenUpdates, ['jwt-initial', 'jwt-rotated']);
+  assert.deepEqual([...tokenUpdates], ['jwt-initial', 'jwt-rotated']);
 
   // Case 2: Clear during in-flight renewal prevents stale token application
   tokenUpdates.length = 0;
@@ -365,14 +365,14 @@ test('controller deduplicates concurrent renewals and prevents stale renewal fro
   controller2.clear('Revoked by teacher');
   assert.equal(removeChannelsCalls, 1);
   await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(tokenUpdates, [null]);
+  assert.deepEqual([...tokenUpdates], [null]);
 
   resolveStaleRenew(rotatedCred);
   const renewedAfterClear = await inFlight;
   assert.equal(renewedAfterClear, false);
   assert.equal(controller2.getSnapshot().credential, null);
   assert.equal(controller2.getSnapshot().revokedReason, 'Revoked by teacher');
-  assert.deepEqual(tokenUpdates, [null]);
+  assert.deepEqual([...tokenUpdates], [null]);
 
   // Case 3: Failed renewal clears credentials, sets reason, removes channels, and resets token
   tokenUpdates.length = 0;
@@ -397,7 +397,7 @@ test('controller deduplicates concurrent renewals and prevents stale renewal fro
   assert.equal(controller3.getSnapshot().revokedReason, 'Student session is revoked or expired');
   assert.equal(removeChannelsCalls, 1);
   await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(tokenUpdates, ['jwt-initial', null]);
+  assert.deepEqual([...tokenUpdates], ['jwt-initial', null]);
 });
 
 
