@@ -154,7 +154,7 @@ BEGIN
   SELECT count(*) INTO v_count FROM public.secret_keeper_room();
   IF v_count <> 0 THEN RAISE EXCEPTION 'Detective must not read secret_keeper_room'; END IF;
 
-  SELECT count(*) INTO v_count FROM public.storage.objects WHERE bucket_id = 'room-images';
+  SELECT count(*) INTO v_count FROM storage.objects WHERE bucket_id = 'room-images';
   IF v_count <> 10 THEN RAISE EXCEPTION 'Active Detective should receive image access to all 10 room objects'; END IF;
 
   SELECT count(*) INTO v_count FROM public.my_seat
@@ -223,10 +223,10 @@ BEGIN
     RAISE EXCEPTION 'Secret Keeper room must match the teacher secret room';
   END IF;
 
-  SELECT count(*) INTO v_count FROM public.storage.objects WHERE bucket_id = 'room-images';
+  SELECT count(*) INTO v_count FROM storage.objects WHERE bucket_id = 'room-images';
   IF v_count <> 1 THEN RAISE EXCEPTION 'Secret Keeper should receive access to exactly one room image'; END IF;
 
-  SELECT count(*) INTO v_count FROM public.storage.objects
+  SELECT count(*) INTO v_count FROM storage.objects
    WHERE bucket_id = 'room-images'
      AND name = current_setting('app.phase12_secret_image_key');
   IF v_count <> 1 THEN RAISE EXCEPTION 'Secret Keeper storage access must match the assigned secret image'; END IF;
@@ -348,7 +348,7 @@ BEGIN
   SELECT count(*) INTO v_count FROM public.secret_keeper_room();
   IF v_count <> 0 THEN RAISE EXCEPTION 'Secret Keeper must lose room access after abandonment'; END IF;
 
-  SELECT count(*) INTO v_count FROM public.storage.objects WHERE bucket_id = 'room-images';
+  SELECT count(*) INTO v_count FROM storage.objects WHERE bucket_id = 'room-images';
   IF v_count <> 0 THEN RAISE EXCEPTION 'Secret Keeper must lose new storage object access after abandonment'; END IF;
 
   SELECT payload INTO v_payload
