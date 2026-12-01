@@ -11,6 +11,13 @@ DECLARE
   v_session uuid;
   v_detective uuid;
   v_secret_keeper uuid;
+  v_detective_auth uuid;
+  v_secret_keeper_auth uuid;
+  v_detective_session uuid;
+  v_secret_keeper_session uuid;
+  v_access_code uuid;
+  v_detective_join_request uuid;
+  v_secret_keeper_join_request uuid;
   v_cycle uuid;
   v_pairing uuid;
   v_round uuid;
@@ -32,6 +39,13 @@ BEGIN
     v_session := gen_random_uuid();
     v_detective := gen_random_uuid();
     v_secret_keeper := gen_random_uuid();
+    v_detective_auth := gen_random_uuid();
+    v_secret_keeper_auth := gen_random_uuid();
+    v_detective_session := gen_random_uuid();
+    v_secret_keeper_session := gen_random_uuid();
+    v_access_code := gen_random_uuid();
+    v_detective_join_request := gen_random_uuid();
+    v_secret_keeper_join_request := gen_random_uuid();
     v_cycle := gen_random_uuid();
     v_pairing := gen_random_uuid();
     v_request := gen_random_uuid();
@@ -51,6 +65,33 @@ BEGIN
       now()
     );
 
+    INSERT INTO auth.users (
+      id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data,
+      created_at, updated_at
+    ) VALUES
+      (
+        v_detective_auth,
+        '00000000-0000-0000-0000-000000000000',
+        'authenticated',
+        'authenticated',
+        'phase10_detective_' || replace(v_detective_auth::text, '-', '') || '@tests.local',
+        '{"provider":"email","providers":["email"],"account_kind":"ephemeral_student"}'::jsonb,
+        '{}'::jsonb,
+        now(),
+        now()
+      ),
+      (
+        v_secret_keeper_auth,
+        '00000000-0000-0000-0000-000000000000',
+        'authenticated',
+        'authenticated',
+        'phase10_keeper_' || replace(v_secret_keeper_auth::text, '-', '') || '@tests.local',
+        '{"provider":"email","providers":["email"],"account_kind":"ephemeral_student"}'::jsonb,
+        '{}'::jsonb,
+        now(),
+        now()
+      );
+
     INSERT INTO public.profiles (id, display_name, username)
     VALUES (
       v_teacher,
@@ -65,6 +106,24 @@ BEGIN
     VALUES
       (v_detective, v_session, 'Phase 10 Detective ' || v_scenario),
       (v_secret_keeper, v_session, 'Phase 10 Secret Keeper ' || v_scenario);
+
+    INSERT INTO public.session_access_codes (
+      id, session_id, code_hash, created_by_teacher_id
+    ) VALUES (
+      v_access_code, v_session, md5(v_session::text), v_teacher
+    );
+
+    INSERT INTO public.session_join_requests (
+      id, session_id, session_student_id, access_code_id, status, claim_secret_hash
+    ) VALUES
+      (v_detective_join_request, v_session, v_detective, v_access_code, 'approved', md5(v_detective::text)),
+      (v_secret_keeper_join_request, v_session, v_secret_keeper, v_access_code, 'approved', md5(v_secret_keeper::text));
+
+    INSERT INTO public.student_sessions (
+      id, session_id, session_student_id, join_request_id, auth_user_id, expires_at
+    ) VALUES
+      (v_detective_session, v_session, v_detective, v_detective_join_request, v_detective_auth, now() + interval '30 minutes'),
+      (v_secret_keeper_session, v_session, v_secret_keeper, v_secret_keeper_join_request, v_secret_keeper_auth, now() + interval '30 minutes');
 
     INSERT INTO public.rotation_cycles (id, session_id, cycle_number, roster_locked_at)
     VALUES (v_cycle, v_session, 1, now());
@@ -108,14 +167,15 @@ BEGIN
     PERFORM set_config(
       'request.jwt.claims',
       jsonb_build_object(
-        'sub', v_detective::text,
+        'sub', v_detective_auth::text,
         'role', 'authenticated',
+        'student_session_id', v_detective_session::text,
         'session_student_id', v_detective::text,
-        'session_id', v_session::text
+        'game_session_id', v_session::text
       )::text,
       true
     );
-    PERFORM set_config('request.jwt.claim.sub', v_detective::text, true);
+    PERFORM set_config('request.jwt.claim.sub', v_detective_auth::text, true);
 
     IF v_scenario = 1 THEN
       -- Correct first guess: immediate win, no second guess.
