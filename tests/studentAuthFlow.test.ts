@@ -399,3 +399,48 @@ test('controller deduplicates concurrent renewals and prevents stale renewal fro
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(tokenUpdates, ['jwt-initial', null]);
 });
+
+
+test('controller serializes an in-flight token update before a later clear', async () => {
+  const calls: string[] = [];
+  let releaseInitial!: () => void;
+  const initialUpdate = new Promise<void>((resolve) => {
+    releaseInitial = resolve;
+  });
+  const credential = {
+    accessToken: 'jwt-initial',
+    refreshToken: 'rt-initial',
+    tokenExpiresAt: 1000,
+    sessionExpiresAt: new Date(Date.now() + 20 * 60 * 1000).toISOString(),
+    studentSessionId: 'ss-1',
+    sessionId: 'sess-1',
+    sessionStudentId: 'stud-1',
+    displayName: 'Student 7',
+  };
+
+  const controller = createStudentCredentialController({
+    isConfigured: () => true,
+    setAccessToken: async (token) => {
+      calls.push(`start:${token ?? 'null'}`);
+      if (token === 'jwt-initial') await initialUpdate;
+      calls.push(`end:${token ?? 'null'}`);
+    },
+    removeAllRealtimeChannels: async () => undefined,
+    renewCredential: async (current) => current,
+  });
+
+  controller.activate(credential);
+  await Promise.resolve();
+  controller.clear('Session cleared');
+  releaseInitial();
+  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.deepEqual(calls, [
+    'start:jwt-initial',
+    'end:jwt-initial',
+    'start:null',
+    'end:null',
+  ]);
+  assert.equal(controller.getSnapshot().credential, null);
+});
