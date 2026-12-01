@@ -82,7 +82,7 @@ export function TeacherDashboardPage() {
       setSchedulePairs([]);
       return;
     }
-    const [roleRows, reqRows, connRows] = await Promise.all([
+    const [roleRows, reqRows, connRows, scheduleRows] = await Promise.all([
       listTeacherRoleStatus(currentSessionId),
       listTeacherJoinRequests(currentSessionId),
       listActiveStudentSessions(currentSessionId),
