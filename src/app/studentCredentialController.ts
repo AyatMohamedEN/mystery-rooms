@@ -72,7 +72,7 @@ export function createStudentCredentialController(deps: StudentCredentialControl
     if (renewInFlight) return renewInFlight;
 
     const epochAtStart = epoch;
-    let task: Promise<boolean>;
+    let task: Promise<boolean> = Promise.resolve(false);
     task = (async () => {
       try {
         // Renewal only obtains credentials. The controller applies the token
