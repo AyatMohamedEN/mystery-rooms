@@ -30,6 +30,13 @@ import {
   revokeSharedSessionCode,
   listTeacherSchedule,
   buildTeacherSchedule,
+  startTeacherRound,
+  loadTeacherRoundDetails,
+  changeTeacherQuestionCount,
+  pauseTeacherRound,
+  resumeTeacherRound,
+  abandonTeacherRound,
+  type TeacherRoundDetails,
   type TeacherSchedulePair,
 } from './teacherSessionApi';
 
@@ -49,6 +56,9 @@ export function TeacherDashboardPage() {
   const [joinRequests, setJoinRequests] = useState<TeacherJoinRequestRow[]>([]);
   const [activeConnections, setActiveConnections] = useState<StudentSessionConnectionRow[]>([]);
   const [schedulePairs, setSchedulePairs] = useState<TeacherSchedulePair[]>([]);
+  const [roundDetails, setRoundDetails] = useState<TeacherRoundDetails | null>(null);
+  const [questionCountDraft, setQuestionCountDraft] = useState('0');
+  const [confirmAbandonRound, setConfirmAbandonRound] = useState(false);
 
   const [newStudentName, setNewStudentName] = useState('');
   const [codeRevealed, setCodeRevealed] = useState(true);
@@ -82,18 +92,22 @@ export function TeacherDashboardPage() {
       setJoinRequests([]);
       setActiveConnections([]);
       setSchedulePairs([]);
+      setRoundDetails(null);
       return;
     }
-    const [roleRows, reqRows, connRows, scheduleRows] = await Promise.all([
+    const [roleRows, reqRows, connRows, scheduleRows, activeRound] = await Promise.all([
       listTeacherRoleStatus(currentSessionId),
       listTeacherJoinRequests(currentSessionId),
       listActiveStudentSessions(currentSessionId),
       listTeacherSchedule(currentSessionId),
+      loadTeacherRoundDetails(currentSessionId),
     ]);
     setRoster(roleRows);
     setJoinRequests(reqRows);
     setActiveConnections(connRows);
     setSchedulePairs(scheduleRows);
+    setRoundDetails(activeRound);
+    if (activeRound) setQuestionCountDraft(String(activeRound.question_count));
   }, [teacherProfile, currentSessionId]);
 
   useEffect(() => {
@@ -278,6 +292,77 @@ export function TeacherDashboardPage() {
       );
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Unable to import room images.');
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleStartRound() {
+    if (!currentSessionId || busyAction || !['scheduled', 'between_rounds'].includes(selectedSession?.status ?? '')) return;
+    setErrorMessage(null);
+    setBusyAction('start-round');
+    try {
+      await startTeacherRound(currentSessionId);
+      await Promise.all([refreshSessions(), refreshSessionDetails()]);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to start the next round.');
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleQuestionCountChange(change: {delta: number} | {value: number}) {
+    if (!roundDetails || busyAction || roundDetails.status !== 'active') return;
+    setErrorMessage(null);
+    setBusyAction('question-count');
+    try {
+      await changeTeacherQuestionCount(roundDetails.id, change);
+      await refreshSessionDetails();
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to update the Question Counter.');
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handlePauseRound() {
+    if (!roundDetails || busyAction) return;
+    setErrorMessage(null);
+    setBusyAction('pause-round');
+    try {
+      await pauseTeacherRound(roundDetails.id);
+      await Promise.all([refreshSessions(), refreshSessionDetails()]);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to pause the round.');
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleResumeRound() {
+    if (!roundDetails || busyAction) return;
+    setErrorMessage(null);
+    setBusyAction('resume-round');
+    try {
+      await resumeTeacherRound(roundDetails.id);
+      await Promise.all([refreshSessions(), refreshSessionDetails()]);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to resume the round.');
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleAbandonRound() {
+    if (!roundDetails || busyAction) return;
+    setErrorMessage(null);
+    setBusyAction('abandon-round');
+    try {
+      await abandonTeacherRound(roundDetails.id);
+      setConfirmAbandonRound(false);
+      await Promise.all([refreshSessions(), refreshSessionDetails()]);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to abandon the round.');
     } finally {
       setBusyAction(null);
     }
@@ -737,6 +822,102 @@ export function TeacherDashboardPage() {
         </div>
       )}
 
+      {selectedSession && (roundDetails || ['scheduled', 'between_rounds'].includes(selectedSession.status)) ? (
+        <section className="rounded-xl border border-slate-200 bg-white p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900">Round Control</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Start the next scheduled pair, view the secret room, and record spoken Detective questions manually.
+              </p>
+            </div>
+            {roundDetails ? (
+              <span className={roundDetails.status === 'active'
+                ? 'rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800'
+                : 'rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800'}>
+                {roundDetails.status === 'active' ? 'Round Active' : 'Round Paused'}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={handleStartRound}
+                disabled={busyAction !== null || schedulePairs.length === 0 || !schedulePairs.some((pair) => pair.status === 'pending')}
+                className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {busyAction === 'start-round' ? 'Starting…' : 'Start Next Round'}
+              </button>
+            )}
+          </div>
+
+          {roundDetails ? (
+            <div className="mt-6 grid gap-6 lg:grid-cols-2">
+              <div className="space-y-3">
+                <h3 className="text-sm font-semibold text-slate-900">Secret Room (Teacher Only)</h3>
+                {roundDetails.secretRoom ? (
+                  <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                    <img src={roundDetails.secretRoom.imageUrl} alt={roundDetails.secretRoom.label} className="aspect-[4/3] w-full object-contain" />
+                    <p className="px-4 py-3 text-sm font-semibold text-slate-800">{roundDetails.secretRoom.label}</p>
+                  </div>
+                ) : (
+                  <p className="text-sm text-red-700">The secret room image is not currently available.</p>
+                )}
+                <h3 className="pt-2 text-sm font-semibold text-slate-900">Detective Eliminations (Read Only)</h3>
+                {roundDetails.eliminatedRooms.length ? (
+                  <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">
+                    {roundDetails.eliminatedRooms.map((label) => <li key={label}>{label}</li>)}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-slate-500">No rooms have been eliminated yet.</p>
+                )}
+              </div>
+
+              <div className="space-y-5">
+                <div className="rounded-xl border border-slate-200 p-5">
+                  <h3 className="text-sm font-semibold text-slate-900">Question Counter</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600">Add one after each spoken Detective question in Zoom. This page does not record questions or answers.</p>
+                  <div className="mt-4 font-mono text-5xl font-bold tabular-nums text-slate-900">{roundDetails.question_count}</div>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button type="button" onClick={() => handleQuestionCountChange({delta: 1})} disabled={busyAction !== null || roundDetails.status !== 'active'} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">+ Add Question</button>
+                    <button type="button" onClick={() => handleQuestionCountChange({delta: -1})} disabled={busyAction !== null || roundDetails.status !== 'active' || roundDetails.question_count === 0} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 disabled:opacity-50">− Decrease</button>
+                  </div>
+                  <div className="mt-4 flex flex-wrap items-end gap-2">
+                    <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
+                      Set exact count
+                      <input type="number" min="0" step="1" value={questionCountDraft} onChange={(event) => setQuestionCountDraft(event.target.value)} disabled={busyAction !== null || roundDetails.status !== 'active'} className="w-32 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100" />
+                    </label>
+                    <button type="button" onClick={() => {
+                      const value = Number(questionCountDraft);
+                      if (Number.isSafeInteger(value) && value >= 0) handleQuestionCountChange({value});
+                      else setErrorMessage('Enter a whole number greater than or equal to zero.');
+                    }} disabled={busyAction !== null || roundDetails.status !== 'active'} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 disabled:opacity-50">Save Count</button>
+                  </div>
+                  {roundDetails.status !== 'active' ? <p className="mt-3 text-xs text-amber-700">Counter is frozen while the round is paused.</p> : null}
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {roundDetails.status === 'active' ? (
+                    <button type="button" onClick={handlePauseRound} disabled={busyAction !== null} className="rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-medium text-amber-800 disabled:opacity-50">{busyAction === 'pause-round' ? 'Pausing…' : 'Pause Round'}</button>
+                  ) : (
+                    <button type="button" onClick={handleResumeRound} disabled={busyAction !== null} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{busyAction === 'resume-round' ? 'Resuming…' : 'Resume Round'}</button>
+                  )}
+                  {confirmAbandonRound ? (
+                    <>
+                      <span className="self-center text-xs text-red-700">This releases both roles and returns the pairing to pending; no score or participation is recorded.</span>
+                      <button type="button" onClick={handleAbandonRound} disabled={busyAction !== null} className="rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{busyAction === 'abandon-round' ? 'Abandoning…' : 'Confirm Abandon'}</button>
+                      <button type="button" onClick={() => setConfirmAbandonRound(false)} disabled={busyAction !== null} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700">Cancel</button>
+                    </>
+                  ) : (
+                    <button type="button" onClick={() => setConfirmAbandonRound(true)} disabled={busyAction !== null} className="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 disabled:opacity-50">Abandon Round</button>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <p className="mt-4 text-sm text-slate-600">No round is active. Start the next pending scheduled pair when the class is ready.</p>
+          )}
+        </section>
+      ) : null}
+
       {/* Preserved Phase 1 structural overview for later Phases 5-11 */}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-2">
@@ -767,28 +948,7 @@ export function TeacherDashboardPage() {
           </dl>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-6">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Question Counter Placeholder
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            The teacher listens in the external meeting and records spoken
-            Detective questions by hand while a round is active.
-          </p>
 
-          <div className="mt-6 border-t border-slate-200 pt-5">
-            <div className="text-xs font-medium text-slate-500">
-              Current Round Question Count
-            </div>
-            <div className="mt-1 font-mono text-4xl font-semibold tabular-nums text-slate-900">
-              —
-            </div>
-            <p className="mt-2 text-xs text-slate-500">
-              Whole numbers 0 or greater. Enabled only during active rounds in
-              Phase 7.
-            </p>
-          </div>
-        </div>
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-6">
