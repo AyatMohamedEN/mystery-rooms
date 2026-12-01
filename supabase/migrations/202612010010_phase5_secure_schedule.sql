@@ -82,7 +82,7 @@ BEGIN
   FOR v_i IN REVERSE v_n..2 LOOP
     v_limit := (4294967296 / v_i) * v_i;
     LOOP
-      v_bytes := public.gen_random_bytes(4);
+      v_bytes := pg_catalog.uuid_send(pg_catalog.gen_random_uuid());
       v_random :=
           get_byte(v_bytes, 0)::bigint * 16777216
         + get_byte(v_bytes, 1)::bigint * 65536
