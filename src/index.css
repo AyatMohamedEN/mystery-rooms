@@ -9,38 +9,64 @@
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #f4f8ff;
-    color: #152238;
+    background-color: #f5f8ff;
+    color: #24324a;
+    scroll-behavior: smooth;
   }
 
-  h1,
-  h2,
-  h3,
-  h4 {
+  body {
+    min-width: 320px;
+    background:
+      radial-gradient(ellipse at 8% 4%, rgba(186, 230, 253, 0.34), transparent 32rem),
+      radial-gradient(ellipse at 92% 22%, rgba(221, 214, 254, 0.28), transparent 30rem),
+      #f5f8ff;
+  }
+
+  h1, h2, h3, h4 {
     font-family: var(--font-display);
     text-wrap: balance;
   }
 
-  :focus-visible {
-    outline: 3px solid #2563eb;
-    outline-offset: 2px;
+  button, a, select, input, textarea {
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  button,
-  a,
-  select,
-  input,
-  textarea {
-    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  button:enabled, a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 3px solid #38bdf8;
+    outline-offset: 3px;
+  }
+
+  input, select, textarea {
+    border-radius: 0.9rem;
+  }
+
+  button {
+    font-weight: 700;
+  }
+
+  ::selection {
+    background: #bae6fd;
+    color: #0c4a6e;
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes gentle-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+  .kid-float { animation: gentle-float 4s ease-in-out infinite; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
