@@ -9,36 +9,63 @@
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #f4f8ff;
-    color: #152238;
+    background-color: #f4f7ff;
+    color: #17233b;
   }
 
-  h1,
-  h2,
-  h3,
-  h4 {
-    font-family: var(--font-display);
-    text-wrap: balance;
-  }
+  body { min-width: 320px; }
+  h1, h2, h3, h4 { font-family: var(--font-display); text-wrap: balance; }
+  :focus-visible { outline: 3px solid #6875f5; outline-offset: 3px; border-radius: 8px; }
+  button, a, select, input, textarea { transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+}
 
-  :focus-visible {
-    outline: 3px solid #2563eb;
-    outline-offset: 2px;
-  }
+.app-background {
+  background:
+    radial-gradient(ellipse at 8% 8%, rgba(255, 220, 135, .22), transparent 28rem),
+    radial-gradient(ellipse at 92% 25%, rgba(157, 184, 255, .22), transparent 32rem),
+    linear-gradient(180deg, #f8faff 0%, #f1f5ff 100%);
+}
 
-  button,
-  a,
-  select,
-  input,
-  textarea {
-    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  }
+.brand-mark { background: linear-gradient(145deg, #6875f5, #8d65dc 65%, #f29c91); }
+.primary-pill { background: linear-gradient(110deg, #6374ef, #8b63d8); }
+.screen-hero { background: linear-gradient(118deg, #596ce8 0%, #7568df 52%, #9b6bcf 100%); }
+.screen-content { color: #26334d; }
+
+/* Shared visual language for student activities and teacher tools. */
+.screen-content [class*="rounded-2xl"][class*="bg-white"],
+.screen-content [class*="rounded-xl"][class*="bg-white"] {
+  border-color: #e4e9f6;
+  box-shadow: 0 8px 26px rgba(58, 75, 125, .065);
+}
+
+.screen-content button,
+.screen-content a[class*="bg-[#2563EB]"] {
+  border-radius: 14px;
+  font-weight: 750;
+}
+
+.screen-content input,
+.screen-content select,
+.screen-content textarea {
+  border-radius: 13px;
+  border-color: #d8e0f1;
+  background-color: #fbfcff;
+}
+
+.screen-content input:focus,
+.screen-content select:focus,
+.screen-content textarea:focus {
+  border-color: #7c86ed;
+  box-shadow: 0 0 0 4px rgba(124, 134, 237, .12);
+}
+
+@media (max-width: 640px) {
+  .screen-hero { border-radius: 1.5rem; }
+  .screen-content { overflow-wrap: anywhere; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
