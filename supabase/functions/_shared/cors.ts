@@ -20,6 +20,14 @@ function isAllowedOrigin(origin: string): boolean {
     if (parsed.protocol === 'https:' && parsed.hostname.endsWith('.run.app')) {
       return true;
     }
+    // Allow this project's Cloudflare Pages production and deployment-preview hosts.
+    if (
+      parsed.protocol === 'https:' &&
+      (parsed.hostname === 'mystery-rooms-58m.pages.dev' ||
+        parsed.hostname.endsWith('.mystery-rooms-58m.pages.dev'))
+    ) {
+      return true;
+    }
   } catch {
     return false;
   }
