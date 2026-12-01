@@ -1,7 +1,9 @@
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
+import {CheckCircle2, PauseCircle, RefreshCw} from 'lucide-react';
 import {useAuth} from '../../app/AuthContext';
 import {Link} from '../../app/router';
 import {ROUTES} from '../../app/routes';
+import {IllustratedFrame} from '../../components/IllustratedFrame';
 import {ScreenShell} from '../../components/ScreenShell';
 import {getTeacherSupabase, isSupabaseConfigured} from '../../lib/supabase';
 import {
@@ -398,31 +400,31 @@ export function TeacherDashboardPage() {
     <ScreenShell
       audience="Teacher"
       title="Teacher Dashboard"
-      purpose="Central classroom control view for Waiting List management, shared 8-character session access code, pending join approvals, active student sessions, rotation schedule, Question Counter, and leaderboard."
+      purpose="Manage your classroom Waiting List, 8-character class code, join approvals, round schedule, Question Counter, and class leaderboard."
       moduleName="teacher"
     >
       {!isSupabaseConfigured ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+        <div className="rounded-2xl border border-[#FCD34D] bg-[#FEF3C7] p-5 text-sm text-[#78350F]">
           Connect <span className="font-mono text-xs">VITE_SUPABASE_URL</span> and{' '}
           <span className="font-mono text-xs">VITE_SUPABASE_ANON_KEY</span> to manage live
           classroom sessions, shared codes, and student join requests.
         </div>
       ) : teacherLoading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+        <div className="rounded-2xl border border-[#D6E2F5] bg-white p-6 text-sm font-medium text-[#475569]">
           Loading teacher session...
         </div>
       ) : !teacherProfile ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-          <h2 className="text-lg font-semibold text-slate-900">
+        <div className="space-y-4 rounded-2xl border border-[#D6E2F5] bg-white p-6">
+          <h2 className="text-lg font-bold text-[#152238]">
             Teacher Sign-In Required
           </h2>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-[#475569]">
             Sign in with your teacher username and password to create sessions, issue shared
             access codes, and approve student join requests.
           </p>
           <Link
             to={ROUTES.teacherSignIn}
-            className="inline-block rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 whitespace-nowrap"
+            className="inline-flex min-h-11 items-center rounded-xl bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] whitespace-nowrap"
           >
             Go to Teacher Sign-In
           </Link>
@@ -432,50 +434,50 @@ export function TeacherDashboardPage() {
           {errorMessage ? (
             <div
               role="alert"
-              className="rounded-xl border border-red-200 bg-red-50 px-5 py-3.5 text-sm font-medium text-red-800"
+              className="rounded-xl border border-[#FECDD3] bg-[#FFF1F2] px-5 py-3.5 text-sm font-semibold text-[#9F1239]"
             >
               {errorMessage}
             </div>
           ) : null}
 
-          <div className="rounded-xl border border-slate-200 bg-white p-6">
+          <div className="rounded-2xl border border-[#D6E2F5] bg-white p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-semibold text-slate-900">Room Image Library</h2>
-                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">
+                <h2 className="text-lg font-bold text-[#152238]">Room Image Library</h2>
+                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#475569]">
                   Import the ten living-room images from Dropbox once into the permanent project library. Every
                   classroom session reuses the same saved images; this does not start a round or
                   change any classroom schedule.
                 </p>
                 {roomImportMessage ? (
-                  <p role="status" className="mt-2 text-sm font-medium text-emerald-700">
+                  <p role="status" className="mt-2 text-sm font-semibold text-[#059669]">
                     {roomImportMessage}
                   </p>
                 ) : null}
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Link to={ROUTES.roomContent} className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:border-slate-400">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Link to={ROUTES.roomContent} className="inline-flex min-h-11 items-center rounded-xl border border-[#CBD5E1] bg-white px-4 py-2.5 text-sm font-semibold text-[#334155] transition-colors duration-150 hover:border-[#2563EB] hover:text-[#2563EB] whitespace-nowrap">
                   Manage Room Content
                 </Link>
-              <button
-                type="button"
-                disabled={busyAction !== null}
-                onClick={handleImportRoomImages}
-                className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {busyAction === 'import-rooms' ? 'Importing images...' : 'Import 10 Room Images Once'}
-              </button>
+                <button
+                  type="button"
+                  disabled={busyAction !== null}
+                  onClick={handleImportRoomImages}
+                  className="min-h-11 rounded-xl bg-[#2563EB] px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
+                >
+                  {busyAction === 'import-rooms' ? 'Importing images...' : 'Import 10 Room Images Once'}
+                </button>
               </div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-6">
+          <div className="rounded-2xl border border-[#D6E2F5] bg-white p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1">
-                <h2 className="text-lg font-semibold text-slate-900">
+                <h2 className="text-lg font-bold text-[#152238]">
                   Classroom Session
                 </h2>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-[#475569]">
                   Select an active session or create a new classroom sitting.
                 </p>
               </div>
@@ -488,7 +490,7 @@ export function TeacherDashboardPage() {
                       setConfirmCloseSession(false);
                       setActiveTeacherSessionId(event.target.value || null);
                     }}
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                    className="min-h-11 rounded-xl border border-[#CBD5E1] bg-[#F8FAFF] px-3.5 py-2 text-sm font-medium text-[#152238] focus:border-[#2563EB] focus:bg-white focus:outline-none"
                   >
                     {sessions.map((session) => (
                       <option key={session.id} value={session.id}>
@@ -500,7 +502,7 @@ export function TeacherDashboardPage() {
 
                 <Link
                   to={ROUTES.createSession}
-                  className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 whitespace-nowrap"
+                  className="inline-flex min-h-11 items-center rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] whitespace-nowrap"
                 >
                   New Session
                 </Link>
@@ -512,7 +514,7 @@ export function TeacherDashboardPage() {
                         type="button"
                         disabled={busyAction !== null}
                         onClick={handleCloseSession}
-                        className="rounded-lg bg-red-700 px-3 py-2 text-xs font-medium text-white hover:bg-red-800 disabled:opacity-50 whitespace-nowrap"
+                        className="min-h-10 rounded-xl bg-[#E11D48] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#BE123C] disabled:opacity-50 whitespace-nowrap"
                       >
                         {busyAction === 'close-session' ? 'Closing...' : 'Confirm Close'}
                       </button>
@@ -520,7 +522,7 @@ export function TeacherDashboardPage() {
                         type="button"
                         disabled={busyAction !== null}
                         onClick={() => setConfirmCloseSession(false)}
-                        className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:border-slate-400 whitespace-nowrap"
+                        className="min-h-10 rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2 text-xs font-semibold text-[#334155] hover:border-[#94A3B8] whitespace-nowrap"
                       >
                         Cancel
                       </button>
@@ -529,7 +531,7 @@ export function TeacherDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setConfirmCloseSession(true)}
-                      className="rounded-lg border border-red-300 bg-white px-3.5 py-2 text-sm font-medium text-red-700 hover:border-red-400 whitespace-nowrap"
+                      className="min-h-11 rounded-xl border border-[#FDA4AF] bg-white px-4 py-2 text-sm font-semibold text-[#BE123C] transition-colors duration-150 hover:bg-[#FFF1F2] whitespace-nowrap"
                     >
                       Close Session
                     </button>
@@ -542,26 +544,26 @@ export function TeacherDashboardPage() {
           {selectedSession ? (
             <div className="grid gap-6 lg:grid-cols-3">
               {/* Shared 8-Character Session Access Code */}
-              <div className="rounded-xl border border-slate-200 bg-white p-6">
-                <h2 className="text-lg font-semibold text-slate-900">
+              <div className="rounded-2xl border border-[#D6E2F5] bg-white p-6">
+                <h2 className="text-lg font-bold text-[#152238]">
                   Shared Session Access Code
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                <p className="mt-2 text-sm leading-relaxed text-[#475569]">
                   One 8-character code valid for 12 hours. Held in page memory
                   only; reloading requires generating a new code (which
                   immediately revokes the previous code).
                 </p>
 
-                <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <div className="mt-5 rounded-xl bg-[#F4F8FF] p-4">
                   {currentCode ? (
                     <div className="space-y-2">
-                      <div className="text-xs font-medium text-slate-500">
+                      <div className="text-xs font-semibold text-[#2563EB]">
                         Active Shared Code
                       </div>
-                      <div className="font-mono text-2xl font-bold tracking-[0.22em] text-slate-900">
+                      <div className="font-mono text-2xl font-bold tracking-[0.22em] text-[#152238]">
                         {codeRevealed ? currentCode.code : '••••••••'}
                       </div>
-                      <div className="text-xs text-slate-500">
+                      <div className="text-xs text-[#64748B]">
                         Expires at{' '}
                         {new Date(currentCode.expiresAt).toLocaleTimeString([], {
                           hour: '2-digit',
@@ -570,7 +572,7 @@ export function TeacherDashboardPage() {
                       </div>
                     </div>
                   ) : (
-                    <p className="text-xs leading-relaxed text-slate-600">
+                    <p className="text-xs leading-relaxed text-[#475569]">
                       {isSessionClosed
                         ? 'This session is closed. Shared codes are revoked.'
                         : 'No plaintext code is currently held in page memory. Generate a new code to share with the Waiting List (any prior code is immediately invalidated).'}
@@ -584,7 +586,7 @@ export function TeacherDashboardPage() {
                       type="button"
                       disabled={busyAction !== null}
                       onClick={handleIssueCode}
-                      className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap"
+                      className="min-h-10 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] disabled:opacity-50 whitespace-nowrap"
                     >
                       {busyAction === 'issue-code'
                         ? 'Generating...'
@@ -598,14 +600,14 @@ export function TeacherDashboardPage() {
                         <button
                           type="button"
                           onClick={handleCopyCode}
-                          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:border-slate-400 whitespace-nowrap"
+                          className="min-h-10 rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2 text-xs font-semibold text-[#334155] hover:border-[#2563EB] hover:text-[#2563EB] whitespace-nowrap"
                         >
                           {copiedCode ? 'Copied' : 'Copy'}
                         </button>
                         <button
                           type="button"
                           onClick={() => setCodeRevealed((v) => !v)}
-                          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:border-slate-400 whitespace-nowrap"
+                          className="min-h-10 rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2 text-xs font-semibold text-[#334155] hover:border-[#2563EB] hover:text-[#2563EB] whitespace-nowrap"
                         >
                           {codeRevealed ? 'Hide' : 'Reveal'}
                         </button>
@@ -616,7 +618,7 @@ export function TeacherDashboardPage() {
                       type="button"
                       disabled={busyAction !== null}
                       onClick={handleRevokeCode}
-                      className="rounded-lg border border-red-300 bg-white px-3 py-2 text-xs font-medium text-red-700 hover:border-red-400 disabled:opacity-50 whitespace-nowrap"
+                      className="min-h-10 rounded-xl border border-[#FDA4AF] bg-white px-3.5 py-2 text-xs font-semibold text-[#BE123C] hover:bg-[#FFF1F2] disabled:opacity-50 whitespace-nowrap"
                     >
                       {busyAction === 'revoke-code' ? 'Revoking...' : 'Revoke'}
                     </button>
@@ -625,36 +627,37 @@ export function TeacherDashboardPage() {
               </div>
 
               {/* Pending Join & Rejoin Requests + Active Sessions */}
-              <div className="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-2">
+              <div className="rounded-2xl border border-[#D6E2F5] bg-white p-6 lg:col-span-2">
                 <div className="flex items-center justify-between gap-4">
-                  <h2 className="text-lg font-semibold text-slate-900">
+                  <h2 className="text-lg font-bold text-[#152238]">
                     Pending Join &amp; Rejoin Requests ({pendingRequests.length})
                   </h2>
                   <button
                     type="button"
                     onClick={() => refreshSessionDetails().catch(() => undefined)}
-                    className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-slate-400 whitespace-nowrap"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] transition-colors duration-150 hover:border-[#2563EB] hover:text-[#2563EB] whitespace-nowrap"
                   >
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                     Refresh
                   </button>
                 </div>
 
                 {pendingRequests.length === 0 ? (
-                  <p className="mt-3 text-sm text-slate-500">
+                  <p className="mt-3 text-sm text-[#64748B]">
                     No pending student join requests right now.
                   </p>
                 ) : (
-                  <ul className="mt-4 divide-y divide-slate-200 border-t border-b border-slate-200">
+                  <ul className="mt-4 divide-y divide-[#E4ECF9] border-t border-b border-[#E4ECF9]">
                     {pendingRequests.map((req) => (
                       <li
                         key={req.id}
                         className="flex flex-wrap items-center justify-between gap-4 py-3"
                       >
                         <div>
-                          <div className="text-sm font-semibold text-slate-900">
+                          <div className="text-sm font-bold text-[#152238]">
                             {req.display_name}
                           </div>
-                          <div className="text-xs text-slate-500">
+                          <div className="text-xs text-[#64748B]">
                             Requested{' '}
                             {new Date(req.created_at).toLocaleTimeString([], {
                               hour: '2-digit',
@@ -670,7 +673,7 @@ export function TeacherDashboardPage() {
                             type="button"
                             disabled={busyAction !== null}
                             onClick={() => handleApprove(req.id)}
-                            className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap"
+                            className="min-h-9 rounded-xl bg-[#059669] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#047857] disabled:opacity-50 whitespace-nowrap"
                           >
                             {busyAction === `approve-${req.id}` ? 'Approving...' : 'Approve'}
                           </button>
@@ -678,7 +681,7 @@ export function TeacherDashboardPage() {
                             type="button"
                             disabled={busyAction !== null}
                             onClick={() => handleReject(req.id)}
-                            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-400 disabled:opacity-50 whitespace-nowrap"
+                            className="min-h-9 rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#334155] hover:border-[#94A3B8] disabled:opacity-50 whitespace-nowrap"
                           >
                             Reject
                           </button>
@@ -689,25 +692,25 @@ export function TeacherDashboardPage() {
                 )}
 
                 <div className="mt-6">
-                  <h3 className="text-sm font-semibold text-slate-900">
+                  <h3 className="text-sm font-bold text-[#152238]">
                     Active Student Connections ({activeConnections.length})
                   </h3>
                   {activeConnections.length === 0 ? (
-                    <p className="mt-2 text-xs text-slate-500">
+                    <p className="mt-2 text-xs text-[#64748B]">
                       No approved students currently connected.
                     </p>
                   ) : (
-                    <ul className="mt-2 divide-y divide-slate-200 border-t border-slate-200">
+                    <ul className="mt-2 divide-y divide-[#E4ECF9] border-t border-[#E4ECF9]">
                       {activeConnections.map((conn) => (
                         <li
                           key={conn.id}
                           className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm"
                         >
                           <div>
-                            <span className="font-medium text-slate-900">
+                            <span className="font-semibold text-[#152238]">
                               {studentNameById.get(conn.session_student_id) ?? 'Student'}
                             </span>
-                            <span className="ml-2 text-xs text-slate-500">
+                            <span className="ml-2 text-xs text-[#64748B]">
                               Renews automatically · expires{' '}
                               {new Date(conn.expires_at).toLocaleTimeString([], {
                                 hour: '2-digit',
@@ -719,7 +722,7 @@ export function TeacherDashboardPage() {
                             type="button"
                             disabled={busyAction !== null}
                             onClick={() => handleRevokeStudentSession(conn.id)}
-                            className="rounded-md border border-red-300 bg-white px-2.5 py-1 text-xs font-medium text-red-700 hover:border-red-400 disabled:opacity-50 whitespace-nowrap"
+                            className="min-h-9 rounded-xl border border-[#FDA4AF] bg-white px-3 py-1 text-xs font-semibold text-[#BE123C] hover:bg-[#FFF1F2] disabled:opacity-50 whitespace-nowrap"
                           >
                             {busyAction === `revoke-ss-${conn.id}` ? 'Revoking...' : 'Revoke Access'}
                           </button>
@@ -731,7 +734,7 @@ export function TeacherDashboardPage() {
               </div>
             </div>
           ) : (
-            <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+            <div className="rounded-2xl border border-[#D6E2F5] bg-white p-6 text-sm text-[#475569]">
               No classroom sessions created yet. Create a session to generate a shared code and add
               students to the Waiting List.
             </div>
@@ -739,13 +742,13 @@ export function TeacherDashboardPage() {
 
           {/* Waiting List (Roster) */}
           {selectedSession ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-6">
+            <div className="rounded-2xl border border-[#D6E2F5] bg-white p-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-lg font-semibold text-slate-900">
+                  <h2 className="text-lg font-bold text-[#152238]">
                     Waiting List ({roster.length})
                   </h2>
-                  <p className="mt-1 text-sm text-slate-600">
+                  <p className="mt-1 text-sm text-[#475569]">
                     Present students registered for this session. Students select their name here
                     after verifying the shared session code.
                   </p>
@@ -761,53 +764,53 @@ export function TeacherDashboardPage() {
                       onChange={(event) => setNewStudentName(event.target.value)}
                       placeholder="Student display name"
                       aria-label="Student display name"
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+                      className="min-h-11 rounded-xl border border-[#CBD5E1] bg-[#F8FAFF] px-3.5 py-2 text-sm text-[#152238] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:bg-white focus:outline-none"
                     />
                     <button
                       type="submit"
                       disabled={busyAction !== null}
-                      className="rounded-lg bg-slate-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap"
+                      className="min-h-11 rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] disabled:opacity-50 whitespace-nowrap"
                     >
                       {busyAction === 'add-student' ? 'Adding...' : 'Add Student'}
                     </button>
                   </form>
                 ) : (
-                  <span className="text-xs font-medium text-slate-500">
+                  <span className="text-xs font-semibold text-[#64748B]">
                     Roster locked ({SESSION_STATUS_LABELS[selectedSession.status]})
                   </span>
                 )}
               </div>
 
               {roster.length === 0 ? (
-                <p className="mt-4 text-sm text-slate-500">
-                  Add at least 2 present students to build a rotation schedule in Phase 5.
+                <p className="mt-4 text-sm text-[#64748B]">
+                  Add at least 2 present students to build the rotation schedule.
                 </p>
               ) : (
                 <div className="mt-4 overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
-                      <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
-                        <th className="py-2 pr-4">Student Name</th>
-                        <th className="py-2 pr-4">Connection</th>
-                        <th className="py-2 pr-4">Detective Role</th>
-                        <th className="py-2">Secret Keeper Role</th>
+                      <tr className="border-b border-[#E4ECF9] text-xs font-semibold text-[#64748B]">
+                        <th className="py-2.5 pr-4">Student Name</th>
+                        <th className="py-2.5 pr-4">Connection</th>
+                        <th className="py-2.5 pr-4">Detective Role</th>
+                        <th className="py-2.5">Secret Keeper Role</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody className="divide-y divide-[#E4ECF9]">
                       {roster.map((student) => {
                         const connected = activeByStudentId.has(student.sessionStudentId);
                         return (
                           <tr key={student.sessionStudentId}>
-                            <td className="py-2.5 pr-4 font-medium text-slate-900">
+                            <td className="py-3 pr-4 font-semibold text-[#152238]">
                               {student.displayName}
                             </td>
-                            <td className="py-2.5 pr-4 text-xs text-slate-600">
+                            <td className={`py-3 pr-4 text-xs font-semibold ${connected ? 'text-[#059669]' : 'text-[#64748B]'}`}>
                               {connected ? 'Approved & active' : 'Not connected'}
                             </td>
-                            <td className="py-2.5 pr-4 text-xs text-slate-600">
+                            <td className="py-3 pr-4 text-xs text-[#475569]">
                               {ROLE_STATUS_LABELS[student.detective]}
                             </td>
-                            <td className="py-2.5 text-xs text-slate-600">
+                            <td className="py-3 text-xs text-[#475569]">
                               {ROLE_STATUS_LABELS[student.secretKeeper]}
                             </td>
                           </tr>
@@ -823,26 +826,32 @@ export function TeacherDashboardPage() {
       )}
 
       {selectedSession && (roundDetails || ['scheduled', 'between_rounds'].includes(selectedSession.status)) ? (
-        <section className="rounded-xl border border-slate-200 bg-white p-6">
+        <section className="rounded-2xl border border-[#D6E2F5] bg-white p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h2 className="text-lg font-semibold text-slate-900">Round Control</h2>
-              <p className="mt-1 text-sm text-slate-600">
+              <h2 className="text-lg font-bold text-[#152238]">Round Control</h2>
+              <p className="mt-1 text-sm text-[#475569]">
                 Start the next scheduled pair, view the secret room, and record spoken Detective questions manually.
               </p>
             </div>
             {roundDetails ? (
-              <span className={roundDetails.status === 'active'
-                ? 'rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800'
-                : 'rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800'}>
-                {roundDetails.status === 'active' ? 'Round Active' : 'Round Paused'}
-              </span>
+              roundDetails.status === 'active' ? (
+                <div className="inline-flex items-center gap-2 text-sm font-bold text-[#059669]">
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  <span>Round Active</span>
+                </div>
+              ) : (
+                <div className="inline-flex items-center gap-2 text-sm font-bold text-[#B45309]">
+                  <PauseCircle className="h-4 w-4" aria-hidden="true" />
+                  <span>Round Paused</span>
+                </div>
+              )
             ) : (
               <button
                 type="button"
                 onClick={handleStartRound}
                 disabled={busyAction !== null || schedulePairs.length === 0 || !schedulePairs.some((pair) => pair.status === 'pending')}
-                className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-11 rounded-xl bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
               >
                 {busyAction === 'start-round' ? 'Starting…' : 'Start Next Round'}
               </button>
@@ -851,111 +860,111 @@ export function TeacherDashboardPage() {
 
           {roundDetails ? (
             <div className="mt-6 grid gap-6 lg:grid-cols-2">
-              <div className="space-y-3">
-                <h3 className="text-sm font-semibold text-slate-900">Secret Room (Teacher Only)</h3>
+              <div className="space-y-4">
+                <h3 className="text-sm font-bold text-[#152238]">Secret Room (Teacher Only)</h3>
                 {roundDetails.secretRoom ? (
-                  <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-                    <img src={roundDetails.secretRoom.imageUrl} alt={roundDetails.secretRoom.label} className="aspect-[4/3] w-full object-contain" />
-                    <p className="px-4 py-3 text-sm font-semibold text-slate-800">{roundDetails.secretRoom.label}</p>
+                  <div className="overflow-hidden rounded-xl border border-[#D6E2F5] bg-[#F8FAFF]">
+                    <IllustratedFrame
+                      src={roundDetails.secretRoom.imageUrl}
+                      alt={roundDetails.secretRoom.label}
+                      fallbackTitle={roundDetails.secretRoom.label}
+                      className="aspect-[4/3] w-full"
+                      imgClassName="h-full w-full object-contain"
+                    />
+                    <p className="border-t border-[#E4ECF9] bg-white px-4 py-3 text-sm font-bold text-[#152238]">{roundDetails.secretRoom.label}</p>
                   </div>
                 ) : (
-                  <p className="text-sm text-red-700">The secret room image is not currently available.</p>
+                  <p className="text-sm font-semibold text-[#9F1239]">The secret room image is not currently available.</p>
                 )}
-                <h3 className="pt-2 text-sm font-semibold text-slate-900">Detective Eliminations (Read Only)</h3>
+                <h3 className="pt-2 text-sm font-bold text-[#152238]">Detective Eliminations (Read Only)</h3>
                 {roundDetails.eliminatedRooms.length ? (
-                  <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">
+                  <ul className="list-disc space-y-1 pl-5 text-sm text-[#334155]">
                     {roundDetails.eliminatedRooms.map((label) => <li key={label}>{label}</li>)}
                   </ul>
                 ) : (
-                  <p className="text-sm text-slate-500">No rooms have been eliminated yet.</p>
+                  <p className="text-sm text-[#64748B]">No rooms have been eliminated yet.</p>
                 )}
               </div>
 
               <div className="space-y-5">
-                <div className="rounded-xl border border-slate-200 p-5">
-                  <h3 className="text-sm font-semibold text-slate-900">Question Counter</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-600">Add one after each spoken Detective question in Zoom. This page does not record questions or answers.</p>
-                  <div className="mt-4 font-mono text-5xl font-bold tabular-nums text-slate-900">{roundDetails.question_count}</div>
+                <div className="rounded-xl bg-[#F4F8FF] p-5">
+                  <h3 className="text-sm font-bold text-[#152238]">Question Counter</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[#475569]">Add one after each spoken Detective question in Zoom. This page does not record questions or answers.</p>
+                  <div className="mt-4 font-mono text-5xl font-bold tabular-nums text-[#2563EB]">{roundDetails.question_count}</div>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => handleQuestionCountChange({delta: 1})} disabled={busyAction !== null || roundDetails.status !== 'active'} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">+ Add Question</button>
-                    <button type="button" onClick={() => handleQuestionCountChange({delta: -1})} disabled={busyAction !== null || roundDetails.status !== 'active' || roundDetails.question_count === 0} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 disabled:opacity-50">− Decrease</button>
+                    <button type="button" onClick={() => handleQuestionCountChange({delta: 1})} disabled={busyAction !== null || roundDetails.status !== 'active'} className="min-h-11 rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] disabled:opacity-50 whitespace-nowrap">+ Add Question</button>
+                    <button type="button" onClick={() => handleQuestionCountChange({delta: -1})} disabled={busyAction !== null || roundDetails.status !== 'active' || roundDetails.question_count === 0} className="min-h-11 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-semibold text-[#334155] hover:border-[#94A3B8] disabled:opacity-50 whitespace-nowrap">− Decrease</button>
                   </div>
                   <div className="mt-4 flex flex-wrap items-end gap-2">
-                    <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
+                    <label className="flex flex-col gap-1 text-xs font-semibold text-[#334155]">
                       Set exact count
-                      <input type="number" min="0" step="1" value={questionCountDraft} onChange={(event) => setQuestionCountDraft(event.target.value)} disabled={busyAction !== null || roundDetails.status !== 'active'} className="w-32 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100" />
+                      <input type="number" min="0" step="1" value={questionCountDraft} onChange={(event) => setQuestionCountDraft(event.target.value)} disabled={busyAction !== null || roundDetails.status !== 'active'} className="min-h-10 w-32 rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 text-sm font-semibold text-[#152238] disabled:bg-slate-100" />
                     </label>
                     <button type="button" onClick={() => {
                       const value = Number(questionCountDraft);
                       if (Number.isSafeInteger(value) && value >= 0) handleQuestionCountChange({value});
                       else setErrorMessage('Enter a whole number greater than or equal to zero.');
-                    }} disabled={busyAction !== null || roundDetails.status !== 'active'} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 disabled:opacity-50">Save Count</button>
+                    }} disabled={busyAction !== null || roundDetails.status !== 'active'} className="min-h-10 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-semibold text-[#334155] hover:border-[#2563EB] hover:text-[#2563EB] disabled:opacity-50 whitespace-nowrap">Save Count</button>
                   </div>
-                  {roundDetails.status !== 'active' ? <p className="mt-3 text-xs text-amber-700">Counter is frozen while the round is paused.</p> : null}
+                  {roundDetails.status !== 'active' ? <p className="mt-3 text-xs font-semibold text-[#B45309]">Counter is frozen while the round is paused.</p> : null}
                 </div>
 
                 <div className="flex flex-wrap gap-2">
                   {roundDetails.status === 'active' ? (
-                    <button type="button" onClick={handlePauseRound} disabled={busyAction !== null} className="rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-medium text-amber-800 disabled:opacity-50">{busyAction === 'pause-round' ? 'Pausing…' : 'Pause Round'}</button>
+                    <button type="button" onClick={handlePauseRound} disabled={busyAction !== null} className="min-h-11 rounded-xl border border-[#F59E0B] bg-[#FFFBEB] px-4 py-2 text-sm font-semibold text-[#92400E] hover:bg-[#FEF3C7] disabled:opacity-50 whitespace-nowrap">{busyAction === 'pause-round' ? 'Pausing…' : 'Pause Round'}</button>
                   ) : (
-                    <button type="button" onClick={handleResumeRound} disabled={busyAction !== null} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{busyAction === 'resume-round' ? 'Resuming…' : 'Resume Round'}</button>
+                    <button type="button" onClick={handleResumeRound} disabled={busyAction !== null} className="min-h-11 rounded-xl bg-[#059669] px-4 py-2 text-sm font-semibold text-white hover:bg-[#047857] disabled:opacity-50 whitespace-nowrap">{busyAction === 'resume-round' ? 'Resuming…' : 'Resume Round'}</button>
                   )}
                   {confirmAbandonRound ? (
                     <>
-                      <span className="self-center text-xs text-red-700">This releases both roles and returns the pairing to pending; no score or participation is recorded.</span>
-                      <button type="button" onClick={handleAbandonRound} disabled={busyAction !== null} className="rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{busyAction === 'abandon-round' ? 'Abandoning…' : 'Confirm Abandon'}</button>
-                      <button type="button" onClick={() => setConfirmAbandonRound(false)} disabled={busyAction !== null} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700">Cancel</button>
+                      <span className="self-center text-xs font-medium text-[#9F1239]">This releases both roles and returns the pairing to pending; no score or participation is recorded.</span>
+                      <button type="button" onClick={handleAbandonRound} disabled={busyAction !== null} className="min-h-11 rounded-xl bg-[#E11D48] px-4 py-2 text-sm font-semibold text-white hover:bg-[#BE123C] disabled:opacity-50 whitespace-nowrap">{busyAction === 'abandon-round' ? 'Abandoning…' : 'Confirm Abandon'}</button>
+                      <button type="button" onClick={() => setConfirmAbandonRound(false)} disabled={busyAction !== null} className="min-h-11 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-semibold text-[#334155]">Cancel</button>
                     </>
                   ) : (
-                    <button type="button" onClick={() => setConfirmAbandonRound(true)} disabled={busyAction !== null} className="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 disabled:opacity-50">Abandon Round</button>
+                    <button type="button" onClick={() => setConfirmAbandonRound(true)} disabled={busyAction !== null} className="min-h-11 rounded-xl border border-[#FDA4AF] bg-white px-4 py-2 text-sm font-semibold text-[#BE123C] hover:bg-[#FFF1F2] disabled:opacity-50 whitespace-nowrap">Abandon Round</button>
                   )}
                 </div>
               </div>
             </div>
           ) : (
-            <p className="mt-4 text-sm text-slate-600">No round is active. Start the next pending scheduled pair when the class is ready.</p>
+            <p className="mt-4 text-sm text-[#475569]">No round is active. Start the next pending scheduled pair when the class is ready.</p>
           )}
         </section>
       ) : null}
 
-      {/* Preserved Phase 1 structural overview for later Phases 5-11 */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-2">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Rotation Status Definitions
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            Per-role rotation statuses from{' '}
-            <span className="font-mono text-xs text-slate-800">teacher_role_status</span>.
-          </p>
+      <div className="rounded-2xl border border-[#D6E2F5] bg-white p-6">
+        <h2 className="text-lg font-bold text-[#152238]">
+          Rotation Status Definitions
+        </h2>
+        <p className="mt-1.5 text-sm leading-relaxed text-[#475569]">
+          How each student&apos;s Detective and Secret Keeper turns progress across the class sitting.
+        </p>
 
-          <dl className="mt-6 grid gap-4 border-t border-slate-200 pt-5 sm:grid-cols-3">
-            {ROLE_STATUS_ORDER.map((status) => (
-              <div key={status} className="space-y-1">
-                <dt className="text-sm font-semibold text-slate-900">
-                  {ROLE_STATUS_LABELS[status]}
-                </dt>
-                <dd className="text-xs leading-relaxed text-slate-500">
-                  {status === 'not_completed' &&
-                    'No completed participation for that role yet.'}
-                  {status === 'temporarily_assigned' &&
-                    'Currently seated in an active or paused round.'}
-                  {status === 'completed' &&
-                    'Completed round recorded for that role.'}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-
-
+        <dl className="mt-5 grid gap-5 border-t border-[#E4ECF9] pt-5 sm:grid-cols-3">
+          {ROLE_STATUS_ORDER.map((status) => (
+            <div key={status} className="space-y-1">
+              <dt className="text-sm font-bold text-[#152238]">
+                {ROLE_STATUS_LABELS[status]}
+              </dt>
+              <dd className="text-xs leading-relaxed text-[#64748B]">
+                {status === 'not_completed' &&
+                  'No completed participation for that role yet.'}
+                {status === 'temporarily_assigned' &&
+                  'Currently seated in an active or paused round.'}
+                {status === 'completed' &&
+                  'Completed round recorded for that role.'}
+              </dd>
+            </div>
+          ))}
+        </dl>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6">
+      <div className="rounded-2xl border border-[#D6E2F5] bg-white p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">Scheduled Pairs</h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+            <h2 className="text-lg font-bold text-[#152238]">Scheduled Pairs</h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-[#475569]">
               Generate the complete rotation once. Every student becomes Detective once
               and Secret Keeper once; each pair contains two different students.
             </p>
@@ -965,50 +974,50 @@ export function TeacherDashboardPage() {
               type="button"
               onClick={handleGenerateSchedule}
               disabled={busyAction !== null || roster.length < 2}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-11 rounded-xl bg-[#2563EB] px-5 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
             >
               {busyAction === 'generate-schedule' ? 'Generating...' : 'Generate Schedule'}
             </button>
           ) : null}
         </div>
         {selectedSession?.status === 'roster' && roster.length < 2 ? (
-          <p className="mt-3 text-sm text-amber-700">Add at least 2 students before generating the schedule.</p>
+          <p className="mt-3 text-sm font-semibold text-[#B45309]">Add at least 2 students before generating the schedule.</p>
         ) : null}
         {schedulePairs.length === 0 ? (
-          <p className="mt-4 text-sm text-slate-500">No schedule generated yet.</p>
+          <p className="mt-4 text-sm text-[#64748B]">No schedule generated yet.</p>
         ) : (
           <div className="mt-5 overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
-                  <th className="py-2 pr-4">Round</th>
-                  <th className="py-2 pr-4">Detective</th>
-                  <th className="py-2 pr-4">Secret Keeper</th>
-                  <th className="py-2">Status</th>
+                <tr className="border-b border-[#E4ECF9] text-xs font-semibold text-[#64748B]">
+                  <th className="py-2.5 pr-4">Round</th>
+                  <th className="py-2.5 pr-4">Detective</th>
+                  <th className="py-2.5 pr-4">Secret Keeper</th>
+                  <th className="py-2.5">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-[#E4ECF9]">
                 {schedulePairs.map((pair) => (
                   <tr key={pair.id}>
-                    <td className="py-2.5 pr-4 font-medium text-slate-900">{pair.round_number}</td>
-                    <td className="py-2.5 pr-4">{roster.find((student) => student.sessionStudentId === pair.detective_student_id)?.displayName ?? '—'}</td>
-                    <td className="py-2.5 pr-4">{roster.find((student) => student.sessionStudentId === pair.secret_keeper_student_id)?.displayName ?? '—'}</td>
-                    <td className="py-2.5 text-xs text-slate-600">{pair.status.replace('_', ' ')}</td>
+                    <td className="py-3 pr-4 font-mono font-bold tabular-nums text-[#2563EB]">{pair.round_number}</td>
+                    <td className="py-3 pr-4 font-semibold text-[#152238]">{roster.find((student) => student.sessionStudentId === pair.detective_student_id)?.displayName ?? '—'}</td>
+                    <td className="py-3 pr-4 font-semibold text-[#152238]">{roster.find((student) => student.sessionStudentId === pair.secret_keeper_student_id)?.displayName ?? '—'}</td>
+                    <td className="py-3 text-xs font-medium text-[#475569] capitalize">{pair.status.replace('_', ' ')}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-        <div className="mt-5 border-t border-slate-200 pt-4 text-xs text-slate-600">
-          <div className="font-medium text-slate-800">Session Lifecycle States</div>
+        <div className="mt-5 border-t border-[#E4ECF9] pt-4 text-xs text-[#64748B]">
+          <div className="font-semibold text-[#334155]">Session Lifecycle States</div>
           <p className="mt-1 leading-relaxed">{Object.values(SESSION_STATUS_LABELS).join(' · ')}</p>
-          <div className="mt-3 font-medium text-slate-800">Round Lifecycle States</div>
+          <div className="mt-3 font-semibold text-[#334155]">Round Lifecycle States</div>
           <p className="mt-1 leading-relaxed">{Object.values(ROUND_STATUS_LABELS).join(' · ')}</p>
         </div>
       </div>
 
-        {currentSessionId ? <TeacherLeaderboard sessionId={currentSessionId} /> : null}
+      {currentSessionId ? <TeacherLeaderboard sessionId={currentSessionId} /> : null}
     </ScreenShell>
   );
 }

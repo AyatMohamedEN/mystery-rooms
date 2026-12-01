@@ -1,7 +1,9 @@
 import {useCallback, useEffect, useState} from 'react';
+import {BookOpen, RefreshCw} from 'lucide-react';
 import {useAuth} from '../../app/AuthContext';
 import {Link, useRouter} from '../../app/router';
 import {ROUTES} from '../../app/routes';
+import {IllustratedFrame} from '../../components/IllustratedFrame';
 import {ScreenShell} from '../../components/ScreenShell';
 import {getStudentSupabase, isSupabaseConfigured} from '../../lib/supabase';
 import {
@@ -21,6 +23,8 @@ interface MySeatRow {
   assignment_status: AssignmentStatus;
   round_status: RoundStatus;
 }
+
+const WAITING_BOOKS_IMAGE = '/src/assets/images/waiting_room_books_1796124956480.jpg';
 
 export function WaitingPage() {
   const {studentCredential, clearStudentCredential, renewStudentNow} = useAuth();
@@ -154,24 +158,27 @@ export function WaitingPage() {
 
   return (
     <ScreenShell
-      audience="Joined Student (No Current Seat)"
+      audience="Classroom Waiting Area"
       title="Session Waiting Room"
-      purpose="Displays the session state for an approved student who is not currently assigned as Detective or Secret Keeper."
+      purpose="Relax here until your teacher starts the next round. Your screen will jump right into Detective or Secret Keeper when it is your turn."
       moduleName="session"
     >
-      <div className="grid gap-8 md:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-6">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Current Seat Status
+      <div className="grid items-start gap-8 lg:grid-cols-12">
+        <div className="rounded-2xl border border-[#D6E2F5] bg-white p-6 sm:p-8 lg:col-span-7">
+          <h2 className="text-xl font-bold text-[#152238]">
+            {studentCredential
+              ? `Welcome, ${sessionInfo?.display_name ?? studentCredential.displayName}!`
+              : 'Current Seat Status'}
           </h2>
+
           {loadError && (
-            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert">
-              <p>We could not refresh your session. Your approved student access has been kept.</p>
+            <div className="mt-4 rounded-xl border border-[#FCD34D] bg-[#FEF3C7] p-4 text-sm text-[#78350F]" role="alert">
+              <p className="font-semibold">We could not refresh your session. Your approved student access has been kept.</p>
               <p className="mt-1 text-xs">{loadError}</p>
               <button
                 type="button"
                 onClick={() => loadStudentState().catch((err) => setLoadError(err instanceof Error ? err.message : 'Please try again.'))}
-                className="mt-3 rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-medium hover:bg-amber-100"
+                className="mt-3 min-h-10 rounded-xl border border-[#F59E0B] bg-white px-3.5 py-2 text-xs font-semibold text-[#78350F] hover:bg-[#FFFBEB]"
               >
                 Try Again
               </button>
@@ -179,30 +186,30 @@ export function WaitingPage() {
           )}
 
           {!studentCredential ? (
-            <div className="mt-4 space-y-4">
-              <p className="text-sm leading-relaxed text-slate-600">
-                You are not currently joined to an active classroom session. Enter
-                the shared 8-character code and wait for teacher approval first.
+            <div className="mt-4 space-y-5">
+              <p className="text-sm leading-relaxed text-[#475569]">
+                You are not currently joined to an active classroom session. Enter the shared
+                8-character code from your teacher and wait for approval first.
               </p>
               <Link
                 to={ROUTES.studentJoin}
-                className="inline-block rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 whitespace-nowrap"
+                className="inline-flex min-h-11 items-center rounded-xl bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] whitespace-nowrap"
               >
                 Go to Student Join
               </Link>
             </div>
           ) : (
             <>
-              <dl className="mt-5 divide-y divide-slate-200 border-t border-b border-slate-200 text-sm">
-                <div className="flex items-center justify-between py-3">
-                  <dt className="text-slate-500">Student Name</dt>
-                  <dd className="font-medium text-slate-900">
+              <dl className="mt-5 divide-y divide-[#E4ECF9] border-t border-b border-[#E4ECF9] text-sm">
+                <div className="flex items-center justify-between gap-4 py-3.5">
+                  <dt className="text-[#64748B]">Student Name</dt>
+                  <dd className="font-bold text-[#152238]">
                     {sessionInfo?.display_name ?? studentCredential.displayName}
                   </dd>
                 </div>
-                <div className="flex items-center justify-between py-3">
-                  <dt className="text-slate-500">Classroom Session</dt>
-                  <dd className="font-medium text-slate-900">
+                <div className="flex items-center justify-between gap-4 py-3.5">
+                  <dt className="text-[#64748B]">Classroom Session</dt>
+                  <dd className="font-semibold text-[#152238] text-right">
                     {sessionInfo
                       ? `${sessionInfo.session_title} (${SESSION_STATUS_LABELS[sessionInfo.session_status]})`
                       : loading
@@ -210,23 +217,23 @@ export function WaitingPage() {
                         : 'Active'}
                   </dd>
                 </div>
-                <div className="flex items-center justify-between py-3">
-                  <dt className="text-slate-500">Current Role</dt>
-                  <dd className="font-medium text-slate-900">
+                <div className="flex items-center justify-between gap-4 py-3.5">
+                  <dt className="text-[#64748B]">Current Role</dt>
+                  <dd className="font-semibold text-[#2563EB] text-right">
                     {seatInfo
                       ? `${GAME_ROLE_LABELS[seatInfo.game_role]} (${ROUND_STATUS_LABELS[seatInfo.round_status]})`
                       : 'Waiting for assigned round'}
                   </dd>
                 </div>
-                <div className="flex items-center justify-between py-3">
-                  <dt className="text-slate-500">Room Access</dt>
-                  <dd className="font-medium text-slate-900">
-                    None while unseated
+                <div className="flex items-center justify-between gap-4 py-3.5">
+                  <dt className="text-[#64748B]">Room Access</dt>
+                  <dd className="font-medium text-[#334155]">
+                    Hidden until your turn begins
                   </dd>
                 </div>
-                <div className="flex items-center justify-between py-3">
-                  <dt className="text-slate-500">Session Lease (Auto-Renewed)</dt>
-                  <dd className="font-mono text-xs text-slate-700">
+                <div className="flex items-center justify-between gap-4 py-3.5">
+                  <dt className="text-[#64748B]">Session Pass (Auto-Renewed)</dt>
+                  <dd className="font-mono text-xs font-semibold tabular-nums text-[#334155]">
                     {new Date(studentCredential.sessionExpiresAt).toLocaleTimeString([], {
                       hour: '2-digit',
                       minute: '2-digit',
@@ -235,19 +242,20 @@ export function WaitingPage() {
                 </div>
               </dl>
 
-              <div className="mt-5 flex flex-wrap gap-3">
+              <div className="mt-6 flex flex-wrap gap-3">
                 <button
                   type="button"
                   disabled={renewing}
                   onClick={handleManualRenew}
-                  className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:border-slate-400 disabled:opacity-50 whitespace-nowrap"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] disabled:opacity-50 whitespace-nowrap"
                 >
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   {renewing ? 'Refreshing...' : 'Refresh Session'}
                 </button>
                 <button
                   type="button"
                   onClick={() => clearStudentCredential(null)}
-                  className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:border-slate-400 whitespace-nowrap"
+                  className="min-h-11 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#334155] transition-colors duration-150 hover:border-[#94A3B8] whitespace-nowrap"
                 >
                   Disconnect
                 </button>
@@ -256,24 +264,24 @@ export function WaitingPage() {
           )}
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-6">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Boundary Guarantees
+        <aside className="rounded-2xl border border-[#D6E2F5] bg-white p-6 lg:col-span-5">
+          <IllustratedFrame
+            src={WAITING_BOOKS_IMAGE}
+            alt="Storybooks and tabletop game board waiting by a sunny window"
+            fallbackTitle="While You Wait"
+            fallbackIcon={<BookOpen className="h-5 w-5" aria-hidden="true" />}
+            className="aspect-[4/3] overflow-hidden rounded-xl border border-[#E4ECF9]"
+          />
+
+          <h2 className="mt-5 text-lg font-bold text-[#152238]">
+            While You Wait
           </h2>
-          <ul className="mt-4 space-y-3 text-sm leading-relaxed text-slate-600">
-            <li>No living-room images are exposed while waiting.</li>
-            <li>No secret room information or round controls are shown.</li>
-            <li>
-              Each student plays Detective once and Secret Keeper once per
-              complete rotation cycle.
-            </li>
-            <li>
-              Teacher revocation immediately blocks access; disconnecting
-              requires a new join request with the shared code and teacher
-              approval.
-            </li>
+          <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-[#475569]">
+            <li>Everyone stays fair—secret rooms stay hidden until your round starts.</li>
+            <li>Each student plays Detective once and Secret Keeper once in a full cycle.</li>
+            <li>Keep this tab open so you automatically jump in when the teacher starts your turn.</li>
           </ul>
-        </div>
+        </aside>
       </div>
     </ScreenShell>
   );

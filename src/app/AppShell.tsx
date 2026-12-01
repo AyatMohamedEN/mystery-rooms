@@ -1,153 +1,131 @@
-import type {ReactNode} from 'react';
+import {useState, type ReactNode} from 'react';
+import {Menu, X} from 'lucide-react';
 import {useAuth} from './AuthContext';
 import {Link, useRouter} from './router';
-import {PHASE_1_ROUTES, ROUTES} from './routes';
+import {ROUTES} from './routes';
+
+const HEADER_LINKS = [
+  {to: ROUTES.teacherSignIn, label: 'Sign In'},
+  {to: ROUTES.createSession, label: 'New Session'},
+  {to: ROUTES.teacherDashboard, label: 'Dashboard'},
+  {to: ROUTES.detective, label: 'Detective'},
+  {to: ROUTES.secretKeeper, label: 'Secret Keeper'},
+] as const;
 
 export function AppShell({children}: {children: ReactNode}) {
-  const {pathname, navigate} = useRouter();
-  const {teacherProfile, signOutTeacher, studentCredential} = useAuth();
+  const {pathname} = useRouter();
+  const {studentCredential} = useAuth();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      <header className="border-b border-slate-200 bg-white">
+    <div className="min-h-screen bg-[#F4F8FF] text-[#152238] flex flex-col">
+      <header className="border-b border-[#D6E2F5] bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-6 py-4">
           <Link
             to={ROUTES.home}
-            className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+            onClick={() => setMobileMenuOpen(false)}
+            className="font-display text-xl font-bold tracking-tight text-[#152238] transition-colors duration-150 hover:text-[#2563EB] whitespace-nowrap shrink-0"
           >
             Mystery Rooms
           </Link>
 
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
+            className="hidden md:flex items-center gap-6 text-sm font-semibold text-[#475569]"
           >
-            <Link
-              to={ROUTES.teacherSignIn}
-              className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${
-                pathname === ROUTES.teacherSignIn
-                  ? 'text-slate-900 underline underline-offset-4'
-                  : ''
-              }`}
-            >
-              Sign In
-            </Link>
-            <Link
-              to={ROUTES.createSession}
-              className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${
-                pathname === ROUTES.createSession
-                  ? 'text-slate-900 underline underline-offset-4'
-                  : ''
-              }`}
-            >
-              New Session
-            </Link>
-            <Link
-              to={ROUTES.teacherDashboard}
-              className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${
-                pathname === ROUTES.teacherDashboard
-                  ? 'text-slate-900 underline underline-offset-4'
-                  : ''
-              }`}
-            >
-              Dashboard
-            </Link>
-            <Link
-              to={ROUTES.detective}
-              className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${
-                pathname === ROUTES.detective
-                  ? 'text-slate-900 underline underline-offset-4'
-                  : ''
-              }`}
-            >
-              Detective
-            </Link>
-            <Link
-              to={ROUTES.secretKeeper}
-              className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${
-                pathname === ROUTES.secretKeeper
-                  ? 'text-slate-900 underline underline-offset-4'
-                  : ''
-              }`}
-            >
-              Secret Keeper
-            </Link>
+            {HEADER_LINKS.map((item) => {
+              const active = pathname === item.to;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={`transition-colors duration-150 hover:text-[#2563EB] hover:underline underline-offset-8 decoration-2 whitespace-nowrap shrink-0 ${
+                    active ? 'text-[#2563EB] underline' : ''
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="flex items-center gap-3 shrink-0">
-            {teacherProfile ? (
-              <div className="hidden sm:flex items-center gap-2 text-xs text-slate-600">
-                <span className="font-medium text-slate-800">{teacherProfile.username}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    signOutTeacher()
-                      .then(() => navigate(ROUTES.teacherSignIn))
-                      .catch(() => undefined);
-                  }}
-                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-slate-400 hover:text-slate-900 whitespace-nowrap"
-                >
-                  Sign Out
-                </button>
-              </div>
-            ) : null}
-
             {studentCredential ? (
               <Link
                 to={ROUTES.waiting}
-                className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 transition-colors hover:border-slate-400 whitespace-nowrap shrink-0"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-4 py-2 text-sm font-semibold text-[#065F46] transition-colors duration-150 hover:bg-[#D1FAE5] whitespace-nowrap shrink-0"
               >
                 {studentCredential.displayName}
               </Link>
             ) : (
               <Link
                 to={ROUTES.studentJoin}
-                className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-slate-800 whitespace-nowrap shrink-0"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] whitespace-nowrap shrink-0"
               >
                 Student Join
               </Link>
             )}
+
+            <button
+              type="button"
+              aria-expanded={mobileMenuOpen}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#CBD5E1] bg-white text-[#334155] transition-colors duration-150 hover:border-[#2563EB] hover:text-[#2563EB] md:hidden"
+            >
+              {mobileMenuOpen ? (
+                <X className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              )}
+            </button>
           </div>
         </div>
-      </header>
 
-      <div className="border-b border-slate-200 bg-slate-100/70">
-        <div className="mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-6 py-2">
-          <Link
-            to={ROUTES.home}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-              pathname === ROUTES.home
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+        {mobileMenuOpen ? (
+          <nav
+            aria-label="Mobile navigation"
+            className="border-t border-[#E4ECF9] bg-[#F8FAFF] px-6 py-4 md:hidden"
           >
-            Overview
-          </Link>
-          {PHASE_1_ROUTES.map((route) => {
-            const active = pathname === route.path;
-            return (
+            <div className="flex flex-col gap-2">
               <Link
-                key={route.path}
-                to={route.path}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                  active
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                to={ROUTES.home}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+                  pathname === ROUTES.home
+                    ? 'bg-white text-[#2563EB]'
+                    : 'text-[#334155] hover:bg-white'
                 }`}
               >
-                {route.label}
+                Home
               </Link>
-            );
-          })}
-        </div>
-      </div>
+              {HEADER_LINKS.map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+                    pathname === item.to
+                      ? 'bg-white text-[#2563EB]'
+                      : 'text-[#334155] hover:bg-white'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </nav>
+        ) : null}
+      </header>
 
-      <main className="flex-1 px-6 py-10">{children}</main>
+      <main className="flex-1 px-6 py-8 sm:py-10">{children}</main>
 
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4 text-xs text-slate-500">
+      <footer className="border-t border-[#D6E2F5] bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4 text-xs font-medium text-[#64748B]">
           <span>Mystery Rooms</span>
-          <span>Authentication, Shared Session Access &amp; Approval</span>
+          <span>Classroom Living-Room Deduction Game</span>
         </div>
       </footer>
     </div>

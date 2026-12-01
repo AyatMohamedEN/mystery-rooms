@@ -1,161 +1,229 @@
+import {Compass, KeyRound, ShieldCheck, Sparkles, Users} from 'lucide-react';
+import {useAuth} from './AuthContext';
 import {Link} from './router';
-import {PHASE_1_ROUTES, ROUTES} from './routes';
-import {
-  ROLE_STATUS_LABELS,
-  ROUND_STATUS_LABELS,
-  RULES_VERSION,
-  SESSION_STATUS_LABELS,
-  type ClientModuleName,
-} from '../types';
-import {ROLE_STATUS_ORDER} from '../modules/schedule';
+import {ROUTES} from './routes';
+import {IllustratedFrame} from '../components/IllustratedFrame';
 
-const CLIENT_MODULES: readonly {name: ClientModuleName; responsibility: string}[] = [
-  {name: 'session', responsibility: 'Create and close a classroom session'},
-  {name: 'roster', responsibility: 'Waiting List students, shared session access code, pending join requests, and teacher approvals'},
-  {name: 'schedule', responsibility: 'Show pairs and the three statuses for each role'},
-  {name: 'teacher', responsibility: 'Dashboard, pause, counter, secret image, results'},
-  {name: 'detective', responsibility: 'Ten images, Vocabulary Guide, elimination, two guesses'},
-  {name: 'secret-keeper', responsibility: 'The one assigned image and safe round-end status'},
-  {name: 'rooms', responsibility: 'Image display from data that role is allowed to receive'},
-  {name: 'scoring', responsibility: 'Final question count and leaderboard display (teacher)'},
-  {name: 'realtime', responsibility: 'Apply live changes the current credential may already read'},
-];
+const HERO_IMAGE = '/src/assets/images/mystery_clubhouse_hero_1796124955541.jpg';
+const DETECTIVE_IMAGE = '/src/assets/images/detective_kid_tools_1796124956273.jpg';
+const SECRET_KEEPER_IMAGE = '/src/assets/images/secret_keeper_key_1796124955689.jpg';
+
+const HOW_TO_PLAY_STEPS = [
+  {
+    number: '01.',
+    title: 'Join with the Class Code',
+    description:
+      'Enter the 8-letter code from your teacher, pick your name on the list, and wait for a quick green light.',
+  },
+  {
+    number: '02.',
+    title: 'Ask Yes-or-No Questions',
+    description:
+      'The Detective asks questions aloud about items in the room and taps Mark X to cross out rooms that do not match.',
+  },
+  {
+    number: '03.',
+    title: 'Guess the Secret Room',
+    description:
+      'When you are ready, pick the secret living room in up to two final guesses. Fewer questions means a better score!',
+  },
+] as const;
 
 export function RouteDirectoryPage() {
+  const {teacherProfile, studentCredential} = useAuth();
+
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-12">
-      <section className="border-b border-slate-200 pb-8">
-        <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-          <span>Phase 3</span>
-          <span aria-hidden="true">·</span>
-          <span>Authentication, Shared Code &amp; Join Approval</span>
-          <span aria-hidden="true">·</span>
-          <span>Rules Version {RULES_VERSION}</span>
+    <div className="mx-auto w-full max-w-6xl space-y-12">
+      <section className="grid items-stretch gap-8 rounded-3xl border border-[#D6E2F5] bg-white p-6 shadow-xs sm:p-8 lg:grid-cols-12">
+        <div className="flex flex-col justify-between gap-6 lg:col-span-6 lg:py-2">
+          <div>
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#2563EB]">
+              <span>Classroom Deduction Game</span>
+              <span aria-hidden="true">·</span>
+              <span>Living-Room Vocabulary</span>
+            </div>
+
+            <h1 className="mt-3 text-3xl font-bold tracking-tight text-[#152238] sm:text-5xl sm:leading-[1.1]">
+              Find the Secret Living Room Together
+            </h1>
+
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-[#475569]">
+              One student becomes the Detective with all ten rooms on their board. Another keeps a
+              single secret room. Ask sharp questions aloud, cross out clues, and solve the room!
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {studentCredential ? (
+              <Link
+                to={ROUTES.waiting}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] whitespace-nowrap shrink-0"
+              >
+                <Compass className="h-4 w-4" aria-hidden="true" />
+                Back to Waiting Room ({studentCredential.displayName})
+              </Link>
+            ) : (
+              <Link
+                to={ROUTES.studentJoin}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] whitespace-nowrap shrink-0"
+              >
+                <Users className="h-4 w-4" aria-hidden="true" />
+                Join as a Student
+              </Link>
+            )}
+
+            <Link
+              to={teacherProfile ? ROUTES.teacherDashboard : ROUTES.teacherSignIn}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-5 py-2.5 text-sm font-semibold text-[#152238] transition-colors duration-150 hover:border-[#2563EB] hover:text-[#2563EB] whitespace-nowrap shrink-0"
+            >
+              <ShieldCheck className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
+              {teacherProfile ? 'Open Teacher Dashboard' : 'Teacher Sign-In'}
+            </Link>
+          </div>
         </div>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
-          Mystery Rooms
-        </h1>
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-600">
-          Classroom deduction game with Username + Password teacher sign-in,
-          one 8-character shared session access code, Waiting List selection,
-          teacher-approved student access, and strict role isolation.
-        </p>
-        <div className="mt-6 flex flex-wrap items-center gap-4">
-          <Link
-            to={ROUTES.teacherDashboard}
-            className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-slate-800 whitespace-nowrap shrink-0"
-          >
-            Open Teacher Dashboard
-          </Link>
-          <Link
-            to={ROUTES.detective}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:border-slate-400 hover:text-slate-900 whitespace-nowrap shrink-0"
-          >
-            Open Detective View
-          </Link>
+
+        <div className="lg:col-span-6">
+          <IllustratedFrame
+            src={HERO_IMAGE}
+            alt="Sunny illustrated living room clubhouse with a sofa, bookshelf, plants, and magnifying glass"
+            fallbackTitle="Mystery Rooms Clubhouse"
+            fallbackIcon={<Sparkles className="h-6 w-6" aria-hidden="true" />}
+            className="h-full min-h-64 overflow-hidden rounded-2xl border border-[#E4ECF9] bg-[#EFF6FF]"
+            imgClassName="h-full w-full object-cover lg:h-full"
+          />
         </div>
       </section>
 
-      <section className="space-y-4">
+      <section className="space-y-5">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900">
-            Confirmed Screen Routes
+          <h2 className="text-2xl font-bold tracking-tight text-[#152238]">
+            How a Round Works
           </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Every route renders without a backend and states the confirmed
-            purpose of its screen.
+          <p className="mt-1 text-sm text-[#475569]">
+            Every student gets a turn to play both roles during the class session.
           </p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {PHASE_1_ROUTES.map((route) => (
-            <Link
-              key={route.path}
-              to={route.path}
-              className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-slate-400"
+        <div className="grid gap-5 md:grid-cols-3">
+          {HOW_TO_PLAY_STEPS.map((step) => (
+            <div
+              key={step.number}
+              className="rounded-2xl border border-[#D6E2F5] bg-white p-6"
             >
-              <div>
-                <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-                  <span>{route.audience}</span>
-                  <span className="font-mono">{route.path}</span>
-                </div>
-                <h3 className="mt-2 text-base font-semibold text-slate-900 group-hover:text-blue-700">
-                  {route.label}
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                  {route.summary}
-                </p>
+              <div className="font-mono text-sm font-semibold text-[#2563EB] tabular-nums">
+                {step.number}
               </div>
-              <div className="mt-4 text-xs font-medium text-slate-700 group-hover:text-blue-700">
-                Open route
-              </div>
-            </Link>
+              <h3 className="mt-2 text-lg font-bold text-[#152238]">
+                {step.title}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                {step.description}
+              </p>
+            </div>
           ))}
         </div>
       </section>
 
-      <section className="grid gap-8 border-t border-slate-200 pt-10 lg:grid-cols-2">
-        <div className="space-y-4">
-          <h2 className="text-xl font-semibold text-slate-900">
-            Client Module Boundaries
-          </h2>
-          <p className="text-sm text-slate-600">
-            Aligned with Section 14 of the Project Specification.
-          </p>
-          <dl className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
-            {CLIENT_MODULES.map((mod) => (
-              <div
-                key={mod.name}
-                className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
-              >
-                <dt className="font-mono text-xs font-medium text-slate-900 shrink-0">
-                  {mod.name}
-                </dt>
-                <dd className="text-sm text-slate-600 sm:text-right">
-                  {mod.responsibility}
-                </dd>
+      <section className="grid gap-6 lg:grid-cols-2">
+        <div className="flex flex-col justify-between rounded-2xl border border-[#D6E2F5] bg-white p-6">
+          <div>
+            <div className="grid gap-5 sm:grid-cols-5 sm:items-center">
+              <IllustratedFrame
+                src={DETECTIVE_IMAGE}
+                alt="Magnifying glass, notebook, and miniature room cards on a sky-blue desk"
+                fallbackTitle="Student Play"
+                fallbackIcon={<Compass className="h-5 w-5" aria-hidden="true" />}
+                className="aspect-[4/3] overflow-hidden rounded-xl border border-[#E4ECF9] sm:col-span-2"
+              />
+              <div className="sm:col-span-3">
+                <span className="text-xs font-semibold text-[#2563EB]">For Students</span>
+                <h2 className="mt-1 text-xl font-bold text-[#152238]">
+                  Student Rooms &amp; Waiting Area
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                  Enter your class code once, wait for your turn, and jump right into your Detective
+                  or Secret Keeper board.
+                </p>
               </div>
-            ))}
-          </dl>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-wrap gap-2.5 border-t border-[#E4ECF9] pt-5">
+            <Link
+              to={ROUTES.studentJoin}
+              className="inline-flex min-h-10 items-center rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] whitespace-nowrap"
+            >
+              Student Join
+            </Link>
+            <Link
+              to={ROUTES.waiting}
+              className="inline-flex min-h-10 items-center rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#334155] transition-colors duration-150 hover:border-[#2563EB] hover:text-[#2563EB] whitespace-nowrap"
+            >
+              Waiting Room
+            </Link>
+            <Link
+              to={ROUTES.detective}
+              className="inline-flex min-h-10 items-center rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#334155] transition-colors duration-150 hover:border-[#2563EB] hover:text-[#2563EB] whitespace-nowrap"
+            >
+              Detective Board
+            </Link>
+            <Link
+              to={ROUTES.secretKeeper}
+              className="inline-flex min-h-10 items-center rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#334155] transition-colors duration-150 hover:border-[#2563EB] hover:text-[#2563EB] whitespace-nowrap"
+            >
+              Secret Keeper
+            </Link>
+          </div>
         </div>
 
-        <div className="space-y-4">
-          <h2 className="text-xl font-semibold text-slate-900">
-            Shared Status Contracts
-          </h2>
-          <p className="text-sm text-slate-600">
-            Authoritative status unions defined in{' '}
-            <span className="font-mono text-xs text-slate-800">
-              src/types/game.ts
-            </span>
-            .
-          </p>
+        <div className="flex flex-col justify-between rounded-2xl border border-[#D6E2F5] bg-white p-6">
+          <div>
+            <div className="grid gap-5 sm:grid-cols-5 sm:items-center">
+              <IllustratedFrame
+                src={SECRET_KEEPER_IMAGE}
+                alt="Golden key and cozy living-room frame on a sky-blue cushion"
+                fallbackTitle="Teacher Controls"
+                fallbackIcon={<KeyRound className="h-5 w-5" aria-hidden="true" />}
+                className="aspect-[4/3] overflow-hidden rounded-xl border border-[#E4ECF9] sm:col-span-2"
+              />
+              <div className="sm:col-span-3">
+                <span className="text-xs font-semibold text-[#B45309]">For Teachers</span>
+                <h2 className="mt-1 text-xl font-bold text-[#152238]">
+                  Classroom Host &amp; Controls
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                  Create a session, share the 8-letter code, approve students, count spoken
+                  questions, and view the class leaderboard.
+                </p>
+              </div>
+            </div>
+          </div>
 
-          <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
-            <div className="p-5">
-              <h3 className="text-sm font-semibold text-slate-900">
-                Role Statuses (3)
-              </h3>
-              <p className="mt-1.5 text-sm text-slate-600">
-                {ROLE_STATUS_ORDER.map((s) => ROLE_STATUS_LABELS[s]).join(' · ')}
-              </p>
-            </div>
-            <div className="p-5">
-              <h3 className="text-sm font-semibold text-slate-900">
-                Session Statuses (8)
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                {Object.values(SESSION_STATUS_LABELS).join(' · ')}
-              </p>
-            </div>
-            <div className="p-5">
-              <h3 className="text-sm font-semibold text-slate-900">
-                Round Statuses (4)
-              </h3>
-              <p className="mt-1.5 text-sm text-slate-600">
-                {Object.values(ROUND_STATUS_LABELS).join(' · ')}
-              </p>
-            </div>
+          <div className="mt-6 flex flex-wrap gap-2.5 border-t border-[#E4ECF9] pt-5">
+            <Link
+              to={ROUTES.teacherSignIn}
+              className="inline-flex min-h-10 items-center rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] whitespace-nowrap"
+            >
+              Teacher Sign-In
+            </Link>
+            <Link
+              to={ROUTES.createSession}
+              className="inline-flex min-h-10 items-center rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#334155] transition-colors duration-150 hover:border-[#2563EB] hover:text-[#2563EB] whitespace-nowrap"
+            >
+              New Session
+            </Link>
+            <Link
+              to={ROUTES.teacherDashboard}
+              className="inline-flex min-h-10 items-center rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#334155] transition-colors duration-150 hover:border-[#2563EB] hover:text-[#2563EB] whitespace-nowrap"
+            >
+              Teacher Dashboard
+            </Link>
+            <Link
+              to={ROUTES.roomContent}
+              className="inline-flex min-h-10 items-center rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#334155] transition-colors duration-150 hover:border-[#2563EB] hover:text-[#2563EB] whitespace-nowrap"
+            >
+              Room Content
+            </Link>
           </div>
         </div>
       </section>

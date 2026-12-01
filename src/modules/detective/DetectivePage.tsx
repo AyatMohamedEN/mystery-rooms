@@ -1,6 +1,9 @@
 import {useCallback, useEffect, useState} from 'react';
+import {CheckCircle2, PauseCircle, Search, Sparkles, X} from 'lucide-react';
 import {useAuth} from '../../app/AuthContext';
+import {IllustratedFrame} from '../../components/IllustratedFrame';
 import {ScreenShell} from '../../components/ScreenShell';
+import {playGameSound} from '../../lib/soundFx';
 import {isSupabaseConfigured} from '../../lib/supabase';
 import {
   eliminateDetectiveRoom,
@@ -10,6 +13,8 @@ import {
   type DetectiveState,
   type FinalGuessResult,
 } from './detectiveApi';
+
+const DETECTIVE_IMAGE = '/src/assets/images/detective_kid_tools_1796124956273.jpg';
 
 export function DetectivePage() {
   const {studentCredential} = useAuth();
@@ -53,8 +58,10 @@ export function DetectivePage() {
     try {
       if (isEliminated) {
         await undoDetectiveElimination(state.roundId, roomId);
+        playGameSound('undo');
       } else {
         await eliminateDetectiveRoom(state.roundId, roomId);
+        playGameSound('eliminate');
       }
       const next = await loadDetectiveState();
       if (next) setState(next);
@@ -72,6 +79,7 @@ export function DetectivePage() {
     try {
       const result = await submitDetectiveFinalGuess(state.roundId, selectedGuessRoomId);
       setLastGuessResult(result);
+      playGameSound(result.is_correct ? 'win' : 'miss');
       setState((current) => current ? {
         ...current,
         guesses: [
@@ -103,70 +111,115 @@ export function DetectivePage() {
     <ScreenShell
       audience="Current Detective"
       title="Detective Board"
-      purpose="View all ten room images, use X marks to eliminate rooms, and submit up to two final room guesses. Spoken questions and answers remain in the external meeting."
+      purpose="Look at all ten rooms, tap Mark X on rooms that do not match the clues you hear aloud, and make up to two final guesses."
       moduleName="detective"
     >
       {error ? (
-        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>
+        <p role="alert" className="rounded-xl border border-[#FECDD3] bg-[#FFF1F2] p-4 text-sm font-semibold text-[#9F1239]">{error}</p>
       ) : null}
 
       {loading ? (
-        <p role="status" className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Loading your Detective board…</p>
+        <p role="status" className="rounded-2xl border border-[#D6E2F5] bg-white p-6 text-sm font-medium text-[#475569]">Loading your Detective board…</p>
       ) : !studentCredential ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+        <div className="rounded-2xl border border-[#D6E2F5] bg-white p-6 text-sm text-[#475569]">
           Join the classroom and wait for the teacher to approve your role assignment.
         </div>
       ) : !state ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-          You do not have an active round assignment right now. Your Detective board will appear when your round starts.
+        <div className="grid items-center gap-6 rounded-2xl border border-[#D6E2F5] bg-white p-6 md:grid-cols-5">
+          <IllustratedFrame
+            src={DETECTIVE_IMAGE}
+            alt="Detective tools and miniature room cards"
+            fallbackTitle="Detective Desk"
+            fallbackIcon={<Search className="h-5 w-5" aria-hidden="true" />}
+            className="aspect-[4/3] overflow-hidden rounded-xl border border-[#E4ECF9] md:col-span-2"
+          />
+          <div className="md:col-span-3">
+            <h2 className="text-xl font-bold text-[#152238]">No Active Detective Round Yet</h2>
+            <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+              You do not have an active round assignment right now. Your Detective board will appear here when your turn begins.
+            </p>
+          </div>
         </div>
       ) : state.role !== 'detective' ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-6">
-          <h2 className="font-semibold text-slate-900">Secret Keeper Round</h2>
-          <p className="mt-2 text-sm text-slate-600">This is not the Detective board. Open your Secret Keeper screen to view only your assigned room.</p>
+        <div className="rounded-2xl border border-[#D6E2F5] bg-white p-6">
+          <h2 className="text-lg font-bold text-[#152238]">Secret Keeper Round</h2>
+          <p className="mt-2 text-sm text-[#475569]">This is not the Detective board. Open your Secret Keeper screen to view only your assigned room.</p>
         </div>
       ) : (
-        <div className="grid gap-8 lg:grid-cols-3">
-          <div className="space-y-5 lg:col-span-2">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+        <div className="grid items-start gap-8 lg:grid-cols-3">
+          <div className="space-y-6 lg:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#D6E2F5] bg-white p-5">
               <div>
-                <h2 className="text-lg font-semibold text-slate-900">10-Room Catalog Board</h2>
-                <p className="mt-1 text-sm text-slate-600">Mark rooms with X as you eliminate them.</p>
+                <h2 className="text-lg font-bold text-[#152238]">10-Room Clue Board</h2>
+                <p className="mt-1 text-sm text-[#475569]">Tap Mark X on rooms you want to rule out.</p>
               </div>
-              <div className="text-sm font-medium text-slate-700">
-                Remaining rooms: <span className="font-mono text-lg font-bold tabular-nums">{remainingRooms}</span> / 10
+              <div className="flex items-center gap-6 text-sm">
+                <div>
+                  <span className="text-[#64748B]">Rooms left: </span>
+                  <span className="font-mono text-xl font-bold tabular-nums text-[#2563EB]">{remainingRooms}</span>
+                  <span className="font-mono text-sm text-[#64748B] tabular-nums"> / 10</span>
+                </div>
+                <div>
+                  <span className="text-[#64748B]">Guesses left: </span>
+                  <span className="font-mono text-xl font-bold tabular-nums text-[#B45309]">{attemptsRemaining}</span>
+                  <span className="font-mono text-sm text-[#64748B] tabular-nums"> / 2</span>
+                </div>
               </div>
             </div>
 
             {state.roundStatus === 'paused' ? (
-              <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">The round is paused. Your room board is visible, but marking and guessing are temporarily disabled.</p>
+              <div className="flex items-center gap-2.5 rounded-xl border border-[#FCD34D] bg-[#FEF3C7] p-4 text-sm font-semibold text-[#78350F]">
+                <PauseCircle className="h-5 w-5 shrink-0 text-[#D97706]" aria-hidden="true" />
+                <span>The round is paused. Your room board stays visible while marking and guessing are paused.</span>
+              </div>
             ) : null}
+
             {state.roundStatus === 'completed' ? (
-              <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-                Round completed: {state.outcome === 'detective_won' ? 'You found the secret room.' : 'The two guesses have been used.'}
-              </p>
+              <div className="flex items-center gap-2.5 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-4 text-sm font-semibold text-[#065F46]">
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-[#059669]" aria-hidden="true" />
+                <span>
+                  Round completed: {state.outcome === 'detective_won' ? 'Great detective work! You found the secret room.' : 'Both final guesses have been used.'}
+                </span>
+              </div>
             ) : null}
 
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
               {state.rooms.map((room) => (
-                <article key={room.roomId} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                  <div className="relative aspect-[4/3] bg-slate-100">
-                    <img src={room.imageUrl} alt={room.label} className="h-full w-full object-contain" />
+                <article
+                  key={room.roomId}
+                  className={`overflow-hidden rounded-2xl border bg-white transition-transform duration-150 ${
+                    room.isEliminated
+                      ? 'border-[#FECDD3] bg-[#FFF8F9]'
+                      : 'border-[#D6E2F5] hover:-translate-y-0.5'
+                  }`}
+                >
+                  <div className="relative aspect-[4/3] bg-[#F8FAFF]">
+                    <IllustratedFrame
+                      src={room.imageUrl}
+                      alt={room.label}
+                      fallbackTitle={room.label}
+                      className="h-full w-full"
+                      imgClassName={`h-full w-full object-contain transition-opacity duration-150 ${room.isEliminated ? 'opacity-45' : 'opacity-100'}`}
+                    />
                     {room.isEliminated ? (
-                      <div aria-label="Eliminated" className="absolute inset-0 flex items-center justify-center bg-white/35">
-                        <span className="text-8xl font-black leading-none text-red-600 drop-shadow">×</span>
+                      <div aria-label="Eliminated" className="absolute inset-0 flex items-center justify-center bg-white/40">
+                        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFF1F2]/90 text-[#E11D48] shadow-xs">
+                          <X className="h-12 w-12 stroke-[3]" aria-hidden="true" />
+                        </span>
                       </div>
                     ) : null}
                   </div>
-                  <div className="space-y-2 p-3">
-                    <h3 className="text-sm font-semibold text-slate-900">{room.label}</h3>
+                  <div className="space-y-2.5 p-3">
+                    <h3 className={`text-sm font-bold ${room.isEliminated ? 'text-[#9F1239] line-through' : 'text-[#152238]'}`}>
+                      {room.label}
+                    </h3>
                     <button
                       type="button"
                       onClick={() => handleToggleElimination(room.roomId, room.isEliminated)}
                       disabled={!roundActive || busy}
                       className={room.isEliminated
-                        ? 'w-full rounded-lg border border-slate-300 px-2 py-2 text-xs font-medium text-slate-700 disabled:opacity-50'
-                        : 'w-full rounded-lg bg-slate-900 px-2 py-2 text-xs font-medium text-white disabled:opacity-50'}
+                        ? 'min-h-11 w-full rounded-xl border border-[#FDA4AF] bg-white px-3 py-2 text-xs font-semibold text-[#BE123C] transition-colors duration-150 hover:bg-[#FFF1F2] disabled:opacity-50 whitespace-nowrap'
+                        : 'min-h-11 w-full rounded-xl bg-[#2563EB] px-3 py-2 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] disabled:opacity-50 whitespace-nowrap'}
                     >
                       {room.isEliminated ? 'Undo X' : 'Mark X'}
                     </button>
@@ -175,32 +228,44 @@ export function DetectivePage() {
               ))}
             </div>
 
-            <section className="rounded-xl border border-slate-200 bg-white p-5">
-              <h2 className="text-base font-semibold text-slate-900">Two Final Room Guesses</h2>
-              <p className="mt-1 text-sm text-slate-600">Choose the room you think is the secret room. The system checks only this final guess.</p>
+            <section className="rounded-2xl border border-[#D6E2F5] bg-white p-6">
+              <h2 className="text-lg font-bold text-[#152238]">Two Final Room Guesses</h2>
+              <p className="mt-1 text-sm text-[#475569]">
+                Pick the room you think is the Secret Keeper&apos;s room. Only your final guesses are checked here.
+              </p>
+
               {state.guesses.length > 0 ? (
-                <ol className="mt-4 space-y-2 text-sm text-slate-700">
+                <ol className="mt-4 divide-y divide-[#E4ECF9] border-t border-b border-[#E4ECF9] text-sm">
                   {state.guesses.map((guess) => (
-                    <li key={guess.attemptNumber}>
-                      Guess {guess.attemptNumber}: {state.rooms.find((room) => room.roomId === guess.selectedRoomId)?.label ?? 'Selected room'} — {guess.isCorrect ? 'Correct' : 'Not correct'}
+                    <li key={guess.attemptNumber} className="flex items-center justify-between py-2.5">
+                      <span className="font-semibold text-[#152238]">
+                        Guess {guess.attemptNumber}: {state.rooms.find((room) => room.roomId === guess.selectedRoomId)?.label ?? 'Selected room'}
+                      </span>
+                      <span className={guess.isCorrect ? 'font-bold text-[#059669]' : 'font-semibold text-[#BE123C]'}>
+                        {guess.isCorrect ? 'Correct!' : 'Not correct'}
+                      </span>
                     </li>
                   ))}
                 </ol>
               ) : null}
+
               {lastGuessResult && !lastGuessResult.round_completed && !lastGuessResult.is_correct ? (
-                <p role="status" className="mt-3 text-sm font-medium text-amber-800">That guess was not correct. One final attempt remains.</p>
+                <p role="status" className="mt-3 text-sm font-semibold text-[#B45309]">
+                  That guess was not correct. You still have one final guess!
+                </p>
               ) : null}
+
               {state.roundStatus === 'completed' ? (
-                <p className="mt-3 text-sm font-semibold text-slate-800">No more guesses are available.</p>
+                <p className="mt-4 text-sm font-bold text-[#152238]">No more guesses are available for this round.</p>
               ) : (
-                <div className="mt-4 flex flex-wrap items-end gap-2">
-                  <label className="flex min-w-48 flex-col gap-1 text-xs font-medium text-slate-600">
+                <div className="mt-5 flex flex-wrap items-end gap-3">
+                  <label className="flex min-w-52 flex-1 flex-col gap-1.5 text-xs font-semibold text-[#334155]">
                     Select a room
                     <select
                       value={selectedGuessRoomId}
                       onChange={(event) => setSelectedGuessRoomId(event.target.value)}
                       disabled={!roundActive || attemptsRemaining === 0 || busy}
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 disabled:bg-slate-100"
+                      className="min-h-11 rounded-xl border border-[#CBD5E1] bg-[#F8FAFF] px-3.5 py-2.5 text-sm font-medium text-[#152238] focus:border-[#2563EB] focus:bg-white focus:outline-none disabled:bg-slate-100"
                     >
                       <option value="">Choose a room…</option>
                       {state.rooms.map((room) => <option key={room.roomId} value={room.roomId}>{room.label}</option>)}
@@ -210,7 +275,7 @@ export function DetectivePage() {
                     type="button"
                     onClick={handleFinalGuess}
                     disabled={!roundActive || attemptsRemaining === 0 || !selectedGuessRoomId || busy}
-                    className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+                    className="min-h-11 rounded-xl bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0"
                   >
                     {busy ? 'Submitting…' : `Submit Final Guess (${attemptsRemaining} left)`}
                   </button>
@@ -219,19 +284,26 @@ export function DetectivePage() {
             </section>
           </div>
 
-          <aside className="self-start rounded-xl border border-slate-200 bg-white p-6">
-            <h2 className="text-lg font-semibold text-slate-900">Room Items Hint</h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              One combined list of the object names saved across all ten rooms. It does not show which item belongs to which room.
+          <aside className="self-start rounded-2xl border border-[#D6E2F5] bg-white p-6">
+            <IllustratedFrame
+              src={DETECTIVE_IMAGE}
+              alt="Detective notebook and clue cards"
+              fallbackTitle="Word Clue List"
+              fallbackIcon={<Sparkles className="h-5 w-5" aria-hidden="true" />}
+              className="aspect-[4/3] overflow-hidden rounded-xl border border-[#E4ECF9]"
+            />
+            <h2 className="mt-5 text-lg font-bold text-[#152238]">Room Items Hint</h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-[#475569]">
+              Objects you can ask about across the rooms. Ask yes-or-no questions like &ldquo;Does your room have a lamp?&rdquo;
             </p>
             {state.vocabularyItems.length > 0 ? (
-              <ul className="mt-5 divide-y divide-slate-200 border-t border-b border-slate-200">
+              <ul className="mt-4 divide-y divide-[#E4ECF9] border-t border-b border-[#E4ECF9]">
                 {state.vocabularyItems.map((item) => (
-                  <li key={item} className="py-2.5 text-sm font-medium text-slate-800">{item}</li>
+                  <li key={item} className="py-2.5 text-sm font-semibold text-[#152238]">{item}</li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-5 text-sm text-slate-500">No room items have been saved yet.</p>
+              <p className="mt-4 text-sm text-[#64748B]">No room items have been saved yet.</p>
             )}
           </aside>
         </div>
