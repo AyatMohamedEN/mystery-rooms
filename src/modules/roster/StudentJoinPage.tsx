@@ -113,9 +113,7 @@ export function StudentJoinPage() {
         if (res.status === 'approved') {
           claiming = true;
           try {
-            const cred = await claimApprovedStudentJoin(requestId, claimSecret, {
-              shouldApply: () => !cancelled,
-            });
+            const cred = await claimApprovedStudentJoin(requestId, claimSecret);
             if (!cancelled) {
               setClaimSecret(null);
               setRequestId(null);
