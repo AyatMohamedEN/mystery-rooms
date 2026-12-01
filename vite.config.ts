@@ -6,6 +6,9 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages serves this repository under /mystery-rooms/.
+    // Local development and other hosts continue to use the root path.
+    base: process.env.GITHUB_ACTIONS === 'true' ? '/mystery-rooms/' : '/',
     plugins: [
       react(),
       tailwindcss(),
