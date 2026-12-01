@@ -29,6 +29,7 @@ export function WaitingPage() {
   const [seatInfo, setSeatInfo] = useState<MySeatRow | null>(null);
   const [loading, setLoading] = useState(false);
   const [renewing, setRenewing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadStudentState = useCallback(async () => {
     if (!studentCredential || !isSupabaseConfigured) {
@@ -40,18 +41,32 @@ export function WaitingPage() {
     setLoading(true);
     try {
       const supabase = getStudentSupabase();
-      const [{data: mySession, error: sessErr}, {data: mySeat}] = await Promise.all([
+      const [
+        {data: mySession, error: sessErr},
+        {data: mySeat, error: seatErr},
+      ] = await Promise.all([
         supabase.from('my_student_session').select('*').maybeSingle(),
         supabase.from('my_seat').select('*').maybeSingle(),
       ]);
 
-      if (sessErr || !mySession) {
+      // A failed read is not proof that the student's credential was revoked.
+      // Keep the in-memory credential so transient API/permission errors do not
+      // send an already-approved student back to the Join page.
+      if (sessErr || seatErr) {
+        setLoadError(
+          sessErr?.message ?? seatErr?.message ?? 'Could not load the classroom session. Please try again.',
+        );
+        return;
+      }
+
+      if (!mySession) {
         clearStudentCredential(
           'Your student session was revoked, expired, or the classroom session closed. Rejoin with the shared code for teacher approval.',
         );
         return;
       }
 
+      setLoadError(null);
       setSessionInfo(mySession as MyStudentSessionView);
       const nextSeat = (mySeat as MySeatRow | null) ?? null;
       setSeatInfo(nextSeat);
@@ -64,7 +79,9 @@ export function WaitingPage() {
   }, [studentCredential, clearStudentCredential, navigate]);
 
   useEffect(() => {
-    loadStudentState().catch(() => undefined);
+    loadStudentState().catch((err) => {
+      setLoadError(err instanceof Error ? err.message : 'Could not load the classroom session. Please try again.');
+    });
   }, [loadStudentState]);
 
   useEffect(() => {
@@ -86,7 +103,9 @@ export function WaitingPage() {
           filter: `session_id=eq.${studentCredential.sessionId}`,
         },
         () => {
-          loadStudentState().catch(() => undefined);
+          loadStudentState().catch((err) => {
+            setLoadError(err instanceof Error ? err.message : 'Could not refresh the classroom session.');
+          });
         },
       )
       .subscribe();
@@ -108,7 +127,9 @@ export function WaitingPage() {
               'Your student access was revoked by the teacher or replaced by an approved rejoin.',
             );
           } else {
-            loadStudentState().catch(() => undefined);
+            loadStudentState().catch((err) => {
+              setLoadError(err instanceof Error ? err.message : 'Could not refresh the classroom session.');
+            });
           }
         },
       )
@@ -143,6 +164,19 @@ export function WaitingPage() {
           <h2 className="text-lg font-semibold text-slate-900">
             Current Seat Status
           </h2>
+          {loadError && (
+            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert">
+              <p>We could not refresh your session. Your approved student access has been kept.</p>
+              <p className="mt-1 text-xs">{loadError}</p>
+              <button
+                type="button"
+                onClick={() => loadStudentState().catch((err) => setLoadError(err instanceof Error ? err.message : 'Please try again.'))}
+                className="mt-3 rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-medium hover:bg-amber-100"
+              >
+                Try Again
+              </button>
+            </div>
+          )}
 
           {!studentCredential ? (
             <div className="mt-4 space-y-4">
