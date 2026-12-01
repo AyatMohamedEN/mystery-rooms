@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import {getStudentSupabase, getTeacherSupabase, isSupabaseConfigured} from '../lib/supabase';
+import {getStudentSupabase, getTeacherSupabase, isSupabaseConfigured, setStudentAccessToken} from '../lib/supabase';
 import type {StudentActiveCredential, TeacherProfile} from '../types';
 import {
   loadCurrentTeacherProfile,
@@ -146,7 +146,7 @@ export function AuthProvider({children}: {children: ReactNode}) {
     if (isSupabaseConfigured) {
       const studentClient = getStudentSupabase();
       studentClient.removeAllChannels().catch(() => undefined);
-      studentClient.auth.signOut().catch(() => undefined);
+      setStudentAccessToken(null);
     }
   }, []);
 

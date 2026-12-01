@@ -53,6 +53,21 @@ export function getStudentSupabase(): SupabaseClient {
   return cachedStudentClient;
 }
 
+/**
+ * Student identities use short-lived server-issued JWTs and an explicit
+ * refresh flow. Set the PostgREST bearer directly instead of creating a
+ * GoTrue browser session, which is unnecessary for REST/Realtime access.
+ */
+export function setStudentAccessToken(accessToken: string | null): void {
+  const client = getStudentSupabase();
+  client.rest.setAuth(accessToken ?? supabaseAnonKey);
+  if (accessToken) {
+    void client.realtime.setAuth(accessToken).catch(() => undefined);
+  } else {
+    void client.realtime.setAuth().catch(() => undefined);
+  }
+}
+
 export async function invokeEdgeFunction<TResponse>(
   functionName: string,
   body: Record<string, unknown>,

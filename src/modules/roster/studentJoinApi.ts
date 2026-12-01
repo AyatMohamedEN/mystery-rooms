@@ -1,4 +1,4 @@
-import {getStudentSupabase, invokeEdgeFunction} from '../../lib/supabase';
+import {getStudentSupabase, invokeEdgeFunction, setStudentAccessToken} from '../../lib/supabase';
 import type {
   JoinRequestStatus,
   StudentActiveCredential,
@@ -83,16 +83,11 @@ export async function claimApprovedStudentJoin(
   });
 
   const supabase = getStudentSupabase();
-  const {data: authData, error: authError} = await supabase.auth.setSession({
-    access_token: payload.session.access_token,
-    refresh_token: payload.session.refresh_token,
-  });
-  if (authError || !authData.session) {
-    throw new Error(
-      authError?.message ?? 'The approved student session could not be activated. Please request approval again.',
-    );
+  if (!payload.session?.access_token || !payload.session?.refresh_token) {
+    throw new Error('The approved student session did not include valid session credentials.');
   }
-  await supabase.realtime.setAuth(authData.session.access_token);
+  setStudentAccessToken(payload.session.access_token);
+  await supabase.realtime.setAuth(payload.session.access_token);
 
   return {
     accessToken: payload.session.access_token,
@@ -116,10 +111,10 @@ export async function renewStudentSessionCredential(
   );
 
   const supabase = getStudentSupabase();
-  await supabase.auth.setSession({
-    access_token: payload.session.access_token,
-    refresh_token: payload.session.refresh_token,
-  });
+  if (!payload.session?.access_token || !payload.session?.refresh_token) {
+    throw new Error('The renewed student session did not include valid session credentials.');
+  }
+  setStudentAccessToken(payload.session.access_token);
   await supabase.realtime.setAuth(payload.session.access_token);
 
   return {
