@@ -40,7 +40,7 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.game_sessions (id, teacher_id, title, status, rules_version)
-  VALUES (v_session, v_teacher, 'Phase 6 Round Test', 'scheduled', 2);
+  VALUES (v_session, v_teacher, 'Phase 6 Round Test', 'roster', 2);
 
   INSERT INTO public.session_students (id, session_id, display_name)
   VALUES
@@ -55,6 +55,10 @@ BEGIN
   ) VALUES (
     v_pairing, v_cycle, 1, v_detective, v_secret_keeper, 'pending'
   );
+
+  UPDATE public.game_sessions
+     SET status = 'scheduled'
+   WHERE id = v_session;
 
   PERFORM set_config(
     'request.jwt.claims',
