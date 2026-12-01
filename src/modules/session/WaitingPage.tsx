@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useState} from 'react';
 import {useAuth} from '../../app/AuthContext';
-import {Link} from '../../app/router';
+import {Link, useRouter} from '../../app/router';
 import {ROUTES} from '../../app/routes';
 import {ScreenShell} from '../../components/ScreenShell';
 import {getStudentSupabase, isSupabaseConfigured} from '../../lib/supabase';
@@ -24,6 +24,7 @@ interface MySeatRow {
 
 export function WaitingPage() {
   const {studentCredential, clearStudentCredential, renewStudentNow} = useAuth();
+  const {navigate} = useRouter();
   const [sessionInfo, setSessionInfo] = useState<MyStudentSessionView | null>(null);
   const [seatInfo, setSeatInfo] = useState<MySeatRow | null>(null);
   const [loading, setLoading] = useState(false);
@@ -52,11 +53,15 @@ export function WaitingPage() {
       }
 
       setSessionInfo(mySession as MyStudentSessionView);
-      setSeatInfo((mySeat as MySeatRow | null) ?? null);
+      const nextSeat = (mySeat as MySeatRow | null) ?? null;
+      setSeatInfo(nextSeat);
+      if (nextSeat?.assignment_status === 'active' && nextSeat.round_status === 'active') {
+        navigate(nextSeat.game_role === 'detective' ? ROUTES.detective : ROUTES.secretKeeper);
+      }
     } finally {
       setLoading(false);
     }
-  }, [studentCredential, clearStudentCredential]);
+  }, [studentCredential, clearStudentCredential, navigate]);
 
   useEffect(() => {
     loadStudentState().catch(() => undefined);
@@ -69,6 +74,22 @@ export function WaitingPage() {
 
     const supabase = getStudentSupabase();
     supabase.realtime.setAuth(studentCredential.accessToken).catch(() => undefined);
+
+    const gameChannel = supabase
+      .channel(`student-game-events-${studentCredential.sessionId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'game_events',
+          filter: `session_id=eq.${studentCredential.sessionId}`,
+        },
+        () => {
+          loadStudentState().catch(() => undefined);
+        },
+      )
+      .subscribe();
 
     const channel = supabase
       .channel(`student-session-${studentCredential.studentSessionId}`)
@@ -95,6 +116,7 @@ export function WaitingPage() {
 
     return () => {
       supabase.removeChannel(channel).catch(() => undefined);
+      supabase.removeChannel(gameChannel).catch(() => undefined);
     };
   }, [studentCredential, clearStudentCredential, loadStudentState]);
 
