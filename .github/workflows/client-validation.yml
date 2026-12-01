@@ -30,3 +30,9 @@ jobs:
         run: npm run lint
       - name: Production build
         run: npm run build
+      - name: Scan production bundle for privileged Supabase credentials
+        run: |
+          if grep -RInE 'service_role|sb_secret_[A-Za-z0-9_-]+' dist; then
+            echo "Privileged Supabase credential marker found in the production bundle."
+            exit 1
+          fi

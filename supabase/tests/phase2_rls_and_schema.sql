@@ -1,4 +1,6 @@
--- Phase 2 Verification Suite: Schema Invariants, RLS Isolation, and Write Denial
+-- LEGACY / HISTORICAL TEST: targets the pre-Phase-3 schema and is not runnable on the current project.
+-- Superseded by phase3_auth_and_join.sql and phase12_security_acceptance.sql.
+-- Retained for historical reference only; do not run against the migrated Phase-3+ schema.
 -- Designed to execute inside a rolled-back transaction against a migrated Supabase/Postgres DB
 -- as a privileged database role (e.g., Supabase SQL Editor / postgres) that can switch to
 -- anon and authenticated and seed temporary test rows in auth.users.

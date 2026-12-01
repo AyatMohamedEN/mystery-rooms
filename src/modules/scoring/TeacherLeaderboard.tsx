@@ -26,6 +26,7 @@ export function TeacherLeaderboard({sessionId}: {sessionId: string}) {
   }, [sessionId]);
 
   useEffect(() => {
+    setEntries([]);
     setLoading(true);
     refresh().catch(() => undefined);
   }, [refresh]);
