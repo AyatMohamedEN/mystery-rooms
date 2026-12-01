@@ -56,7 +56,7 @@ BEGIN
       v_teacher,
       'Phase 10 Teacher ' || v_scenario,
       'phase10_' || v_scenario || '_' || left(replace(v_teacher::text, '-', ''), 12)
-    );
+    ) ON CONFLICT (id) DO NOTHING;
 
     INSERT INTO public.game_sessions (id, teacher_id, title, status, rules_version)
     VALUES (v_session, v_teacher, 'Phase 10 Scenario ' || v_scenario, 'roster', 2);
