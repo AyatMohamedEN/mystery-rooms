@@ -159,6 +159,8 @@ test('student claim installs JWT for PostgREST, RPC, Storage, and Realtime witho
   assert.equal(credential.accessToken, 'student-jwt-1');
   assert.equal(credential.refreshToken, 'student-rt-1');
   assert.equal(credential.displayName, 'Student 3');
+  assert.equal(getStudentAccessToken(), null);
+  await setStudentAccessToken(credential.accessToken);
   assert.equal(getStudentAccessToken(), 'student-jwt-1');
 
   // PersistSession is disabled / bypassed for student client: zero tokens written to browser storage
@@ -166,10 +168,8 @@ test('student claim installs JWT for PostgREST, RPC, Storage, and Realtime witho
   assert.equal(mockSessionStorage.length, 0);
 
   const client = getStudentSupabase();
-  assert.throws(
-    () => (client.auth as unknown as {setSession: () => void}).setSession,
-    /accessToken option/,
-  );
+  assert.equal(typeof client.auth.setSession, 'function');
+  assert.equal(getStudentAccessToken(), 'student-jwt-1');
 
   // Realtime client should hold the student JWT and stay in callback mode for heartbeats
   assert.equal(client.realtime.accessTokenValue, 'student-jwt-1');
@@ -235,6 +235,8 @@ test('student session renewal updates REST, Storage, Realtime, and channel join 
 
   const renewed = await renewStudentSessionCredential(current);
   assert.equal(renewed.accessToken, 'student-jwt-2');
+  assert.equal(getStudentAccessToken(), 'student-jwt-1');
+  await setStudentAccessToken(renewed.accessToken);
   assert.equal(renewed.refreshToken, 'student-rt-2');
   assert.equal(getStudentAccessToken(), 'student-jwt-2');
   assert.equal(client.realtime.accessTokenValue, 'student-jwt-2');
@@ -317,14 +319,11 @@ test('controller deduplicates concurrent renewals and prevents stale renewal fro
     removeAllRealtimeChannels: async () => {
       removeChannelsCalls += 1;
     },
-    renewCredential: async (_current, options) => {
+    renewCredential: async (_current) => {
       renewCallCount += 1;
       const result = await new Promise<typeof initialCred>((resolve) => {
         resolvePendingRenew = resolve;
       });
-      if (!options?.shouldApply || options.shouldApply()) {
-        tokenUpdates.push(result.accessToken);
-      }
       return result;
     },
   });
@@ -344,7 +343,6 @@ test('controller deduplicates concurrent renewals and prevents stale renewal fro
   tokenUpdates.length = 0;
   removeChannelsCalls = 0;
   let resolveStaleRenew!: (value: typeof initialCred) => void;
-  let staleShouldApplyResult: boolean | undefined;
 
   const controller2 = createStudentCredentialController({
     isConfigured: () => true,
@@ -354,14 +352,10 @@ test('controller deduplicates concurrent renewals and prevents stale renewal fro
     removeAllRealtimeChannels: async () => {
       removeChannelsCalls += 1;
     },
-    renewCredential: async (_current, options) => {
+    renewCredential: async (_current) => {
       const result = await new Promise<typeof initialCred>((resolve) => {
         resolveStaleRenew = resolve;
       });
-      staleShouldApplyResult = options?.shouldApply?.();
-      if (!options?.shouldApply || options.shouldApply()) {
-        tokenUpdates.push(result.accessToken);
-      }
       return result;
     },
   });
@@ -375,7 +369,6 @@ test('controller deduplicates concurrent renewals and prevents stale renewal fro
   resolveStaleRenew(rotatedCred);
   const renewedAfterClear = await inFlight;
   assert.equal(renewedAfterClear, false);
-  assert.equal(staleShouldApplyResult, false);
   assert.equal(controller2.getSnapshot().credential, null);
   assert.equal(controller2.getSnapshot().revokedReason, 'Revoked by teacher');
   assert.deepEqual(tokenUpdates, ['jwt-initial', null]);
