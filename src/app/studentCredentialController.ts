@@ -1,8 +1,5 @@
 import {getStudentSupabase, isSupabaseConfigured, setStudentAccessToken} from '../lib/supabase';
-import {
-  renewStudentSessionCredential,
-  type CredentialSyncOptions,
-} from '../modules/roster/studentJoinApi';
+import {renewStudentSessionCredential} from '../modules/roster/studentJoinApi';
 import type {StudentActiveCredential} from '../types';
 
 export interface StudentCredentialSnapshot {
@@ -14,10 +11,7 @@ export interface StudentCredentialControllerDeps {
   isConfigured?: () => boolean;
   setAccessToken?: (accessToken: string | null) => Promise<void>;
   removeAllRealtimeChannels?: () => Promise<unknown>;
-  renewCredential?: (
-    current: StudentActiveCredential,
-    options?: CredentialSyncOptions,
-  ) => Promise<StudentActiveCredential>;
+  renewCredential?: (current: StudentActiveCredential) => Promise<StudentActiveCredential>;
   onChange?: (snapshot: StudentCredentialSnapshot) => void;
 }
 
@@ -32,32 +26,41 @@ export function createStudentCredentialController(deps: StudentCredentialControl
   let revokedReason: string | null = null;
   let epoch = 0;
   let renewInFlight: Promise<boolean> | null = null;
+  // Serialize Realtime auth updates. A delayed old update must never finish after
+  // a later clear/activation and leave Realtime using a stale JWT.
+  let tokenSyncQueue: Promise<void> = Promise.resolve();
 
   function emit() {
-    deps.onChange?.({
-      credential: currentCredential,
-      revokedReason,
+    deps.onChange?.({credential: currentCredential, revokedReason});
+  }
+
+  function queueTokenSync(token: string | null, expectedEpoch: number): Promise<void> {
+    const operation = tokenSyncQueue.then(async () => {
+      if (epoch !== expectedEpoch || !isConfigured()) return;
+      await setAccessToken(token);
     });
+    tokenSyncQueue = operation.catch(() => undefined);
+    return operation;
   }
 
   function activate(credential: StudentActiveCredential) {
-    epoch += 1;
+    const activationEpoch = ++epoch;
     renewInFlight = null;
     currentCredential = credential;
     revokedReason = null;
     if (isConfigured()) {
-      void setAccessToken(credential.accessToken).catch(() => undefined);
+      void queueTokenSync(credential.accessToken, activationEpoch).catch(() => undefined);
     }
     emit();
   }
 
   function clear(reason: string | null = null) {
-    epoch += 1;
+    const clearEpoch = ++epoch;
     renewInFlight = null;
     currentCredential = null;
     revokedReason = reason;
     if (isConfigured()) {
-      void setAccessToken(null).catch(() => undefined);
+      void queueTokenSync(null, clearEpoch).catch(() => undefined);
       void removeAllRealtimeChannels().catch(() => undefined);
     }
     emit();
@@ -65,31 +68,27 @@ export function createStudentCredentialController(deps: StudentCredentialControl
 
   function renewNow(): Promise<boolean> {
     const active = currentCredential;
-    if (!active || !isConfigured()) {
-      return Promise.resolve(false);
-    }
-    if (renewInFlight) {
-      return renewInFlight;
-    }
+    if (!active || !isConfigured()) return Promise.resolve(false);
+    if (renewInFlight) return renewInFlight;
 
     const epochAtStart = epoch;
-    let task: Promise<boolean> | null = null;
+    let task: Promise<boolean>;
     task = (async () => {
       try {
-        const updated = await renewCredential(active, {
-          shouldApply: () => epoch === epochAtStart,
-        });
-        if (epoch !== epochAtStart) {
-          return false;
-        }
+        // Renewal only obtains credentials. The controller applies the token
+        // after confirming this renewal still belongs to the active session.
+        const updated = await renewCredential(active);
+        if (epoch !== epochAtStart) return false;
+
+        await queueTokenSync(updated.accessToken, epochAtStart);
+        if (epoch !== epochAtStart) return false;
+
         epoch += 1;
         currentCredential = updated;
         emit();
         return true;
       } catch (err) {
-        if (epoch !== epochAtStart) {
-          return false;
-        }
+        if (epoch !== epochAtStart) return false;
         const message =
           err instanceof Error
             ? err.message
@@ -97,9 +96,7 @@ export function createStudentCredentialController(deps: StudentCredentialControl
         clear(message);
         return false;
       } finally {
-        if (renewInFlight === task) {
-          renewInFlight = null;
-        }
+        if (renewInFlight === task) renewInFlight = null;
       }
     })();
 
@@ -112,10 +109,7 @@ export function createStudentCredentialController(deps: StudentCredentialControl
     clear,
     renewNow,
     getSnapshot(): StudentCredentialSnapshot {
-      return {
-        credential: currentCredential,
-        revokedReason,
-      };
+      return {credential: currentCredential, revokedReason};
     },
   };
 }
