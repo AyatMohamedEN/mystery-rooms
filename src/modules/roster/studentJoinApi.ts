@@ -1,4 +1,4 @@
-import {invokeEdgeFunction, setStudentAccessToken} from '../../lib/supabase';
+import {invokeEdgeFunction} from '../../lib/supabase';
 import type {
   JoinRequestStatus,
   StudentActiveCredential,
@@ -25,10 +25,6 @@ export interface PollJoinStatusResult {
   status: JoinRequestStatus;
   session_id: string;
   expires_at: string;
-}
-
-export interface CredentialSyncOptions {
-  shouldApply?: () => boolean;
 }
 
 interface EdgeSessionPayload {
@@ -80,7 +76,6 @@ export async function pollStudentJoinStatus(
 export async function claimApprovedStudentJoin(
   requestId: string,
   claimSecret: string,
-  options?: CredentialSyncOptions,
 ): Promise<StudentActiveCredential> {
   const payload = await invokeEdgeFunction<EdgeSessionPayload>('student-claim-join', {
     request_id: requestId,
@@ -90,10 +85,6 @@ export async function claimApprovedStudentJoin(
   if (!payload.session?.access_token || !payload.session?.refresh_token) {
     throw new Error('The approved student session did not include valid session credentials.');
   }
-  if (!options?.shouldApply || options.shouldApply()) {
-    await setStudentAccessToken(payload.session.access_token);
-  }
-
   return {
     accessToken: payload.session.access_token,
     refreshToken: payload.session.refresh_token,
@@ -108,7 +99,6 @@ export async function claimApprovedStudentJoin(
 
 export async function renewStudentSessionCredential(
   current: StudentActiveCredential,
-  options?: CredentialSyncOptions,
 ): Promise<StudentActiveCredential> {
   const payload = await invokeEdgeFunction<EdgeSessionPayload>(
     'student-session-renew',
@@ -119,10 +109,6 @@ export async function renewStudentSessionCredential(
   if (!payload.session?.access_token || !payload.session?.refresh_token) {
     throw new Error('The renewed student session did not include valid session credentials.');
   }
-  if (!options?.shouldApply || options.shouldApply()) {
-    await setStudentAccessToken(payload.session.access_token);
-  }
-
   return {
     accessToken: payload.session.access_token,
     refreshToken: payload.session.refresh_token,
