@@ -409,11 +409,15 @@ BEGIN
   v_hook_res := public.custom_access_token_hook(
     jsonb_build_object(
       'user_id', v_stu_auth_1::text,
-      'claims', jsonb_build_object('sub', v_stu_auth_1::text)
+      'claims', jsonb_build_object(
+        'sub', v_stu_auth_1::text,
+        'session_id', 'supabase-auth-session-student'
+      )
     )
   );
-  IF v_hook_res -> 'claims' ->> 'session_student_id' <> v_student_1::text
-     OR v_hook_res -> 'claims' ->> 'session_id' <> v_session_a::text
+  IF v_hook_res -> 'claims' ->> 'session_id' <> 'supabase-auth-session-student'
+     OR v_hook_res -> 'claims' ->> 'session_student_id' <> v_student_1::text
+     OR v_hook_res -> 'claims' ->> 'game_session_id' <> v_session_a::text
      OR v_hook_res -> 'claims' ->> 'student_session_id' <> v_ss_1_id::text THEN
     RAISE EXCEPTION 'custom_access_token_hook failed to attach active student claims';
   END IF;
@@ -421,11 +425,20 @@ BEGIN
   v_hook_res := public.custom_access_token_hook(
     jsonb_build_object(
       'user_id', v_teacher_a::text,
-      'claims', jsonb_build_object('sub', v_teacher_a::text, 'session_student_id', v_student_1::text)
+      'claims', jsonb_build_object(
+        'sub', v_teacher_a::text,
+        'session_id', 'supabase-auth-session-teacher',
+        'session_student_id', v_student_1::text,
+        'game_session_id', v_session_a::text,
+        'student_session_id', v_ss_1_id::text
+      )
     )
   );
-  IF (v_hook_res -> 'claims') ? 'session_student_id' THEN
-    RAISE EXCEPTION 'custom_access_token_hook must strip spoofed student claims from teacher users';
+  IF v_hook_res -> 'claims' ->> 'session_id' <> 'supabase-auth-session-teacher'
+     OR (v_hook_res -> 'claims') ? 'session_student_id'
+     OR (v_hook_res -> 'claims') ? 'game_session_id'
+     OR (v_hook_res -> 'claims') ? 'student_session_id' THEN
+    RAISE EXCEPTION 'Hook must preserve Supabase session_id and strip spoofed app claims for teachers';
   END IF;
 
   -- Renewal extends 30-minute lease for active student session
@@ -553,7 +566,7 @@ SELECT
       'sub', current_setting('app.test_stu_auth_cur'),
       'app_metadata', jsonb_build_object('account_kind', 'ephemeral_student'),
       'session_student_id', current_setting('app.test_student_1'),
-      'session_id', current_setting('app.test_session_a'),
+      'game_session_id', current_setting('app.test_session_a'),
       'student_session_id', current_setting('app.test_ss_2')
     )::text,
     true
@@ -598,7 +611,7 @@ SELECT
       'sub', current_setting('app.test_stu_auth_old'),
       'app_metadata', jsonb_build_object('account_kind', 'ephemeral_student'),
       'session_student_id', current_setting('app.test_student_1'),
-      'session_id', current_setting('app.test_session_a')
+      'game_session_id', current_setting('app.test_session_a')
     )::text,
     true
   ),
@@ -639,7 +652,7 @@ SELECT
       'sub', current_setting('app.test_stu_auth_cur'),
       'app_metadata', jsonb_build_object('account_kind', 'ephemeral_student'),
       'session_student_id', current_setting('app.test_student_1'),
-      'session_id', current_setting('app.test_session_a'),
+      'game_session_id', current_setting('app.test_session_a'),
       'student_session_id', current_setting('app.test_ss_2')
     )::text,
     true
