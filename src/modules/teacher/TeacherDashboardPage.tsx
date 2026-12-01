@@ -818,7 +818,6 @@ export function TeacherDashboardPage() {
             </li>
           </ul>
         </div>
-      </div>
     </ScreenShell>
   );
 }
