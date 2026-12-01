@@ -37,8 +37,6 @@ export function SecretKeeperPage() {
     if (!studentCredential || !isSupabaseConfigured) return;
 
     const supabase = getStudentSupabase();
-    supabase.realtime.setAuth(studentCredential.accessToken).catch(() => undefined);
-
     const channel = supabase
       .channel(`secret-keeper-${studentCredential.studentSessionId}`)
       .on(
