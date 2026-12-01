@@ -83,11 +83,16 @@ export async function claimApprovedStudentJoin(
   });
 
   const supabase = getStudentSupabase();
-  await supabase.auth.setSession({
+  const {data: authData, error: authError} = await supabase.auth.setSession({
     access_token: payload.session.access_token,
     refresh_token: payload.session.refresh_token,
   });
-  await supabase.realtime.setAuth(payload.session.access_token);
+  if (authError || !authData.session) {
+    throw new Error(
+      authError?.message ?? 'The approved student session could not be activated. Please request approval again.',
+    );
+  }
+  await supabase.realtime.setAuth(authData.session.access_token);
 
   return {
     accessToken: payload.session.access_token,
