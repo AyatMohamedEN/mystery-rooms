@@ -137,6 +137,21 @@ Deno.serve(async (req: Request) => {
         session_expires_at: finalized.session_expires_at,
       });
     } catch (innerErr) {
+      // Roll back the claim reservation as well as the temporary Auth user.
+      // Otherwise an OTP/session error leaves claimed_at set and the approved
+      // student cannot retry the same request.
+      await supabaseAdmin
+        .from('student_sessions')
+        .delete()
+        .eq('auth_user_id', ephemeralUserId)
+        .catch(() => undefined);
+      await supabaseAdmin
+        .from('session_join_requests')
+        .update({ claimed_at: null })
+        .eq('id', body.request_id)
+        .eq('claim_secret_hash', claimSecretHash)
+        .eq('status', 'approved')
+        .catch(() => undefined);
       await supabaseAdmin.auth.admin.deleteUser(ephemeralUserId).catch(() => undefined);
       const message = innerErr instanceof Error ? innerErr.message : 'Unable to complete student claim';
       return jsonResponse(req, { error: message }, 403);
