@@ -102,7 +102,7 @@ Deno.serve(async (req: Request) => {
 
       const { data: otpData, error: otpErr } = await supabaseAnon.auth.verifyOtp({
         token_hash: tokenHash,
-        type: 'email',
+        type: 'magiclink',
       });
 
       if (otpErr || !otpData?.session) {
