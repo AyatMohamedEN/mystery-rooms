@@ -16,7 +16,7 @@ export interface LeaderboardEntry {
   detectiveScore: number;
 }
 
-export interface LeaderboardEntryPlaceholder extends LeaderboardEntry {}
+export type LeaderboardEntryPlaceholder = LeaderboardEntry;
 
 export const SCORING_RULE_SUMMARY =
   'Fewer questions is a better result. Only completed Detective rounds contribute to the total.';
