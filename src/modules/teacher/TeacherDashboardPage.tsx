@@ -27,6 +27,9 @@ import {
   rejectStudentJoinRequest,
   revokeActiveStudentSession,
   revokeSharedSessionCode,
+  listTeacherSchedule,
+  buildTeacherSchedule,
+  type TeacherSchedulePair,
 } from './teacherSessionApi';
 
 export function TeacherDashboardPage() {
@@ -44,6 +47,7 @@ export function TeacherDashboardPage() {
   const [roster, setRoster] = useState<StudentRoleStatusSummary[]>([]);
   const [joinRequests, setJoinRequests] = useState<TeacherJoinRequestRow[]>([]);
   const [activeConnections, setActiveConnections] = useState<StudentSessionConnectionRow[]>([]);
+  const [schedulePairs, setSchedulePairs] = useState<TeacherSchedulePair[]>([]);
 
   const [newStudentName, setNewStudentName] = useState('');
   const [codeRevealed, setCodeRevealed] = useState(true);
@@ -75,16 +79,19 @@ export function TeacherDashboardPage() {
       setRoster([]);
       setJoinRequests([]);
       setActiveConnections([]);
+      setSchedulePairs([]);
       return;
     }
-    const [roleRows, reqRows, connRows] = await Promise.all([
+    const [roleRows, reqRows, connRows, scheduleRows] = await Promise.all([
       listTeacherRoleStatus(currentSessionId),
       listTeacherJoinRequests(currentSessionId),
       listActiveStudentSessions(currentSessionId),
+      listTeacherSchedule(currentSessionId),
     ]);
     setRoster(roleRows);
     setJoinRequests(reqRows);
     setActiveConnections(connRows);
+    setSchedulePairs(scheduleRows);
   }, [teacherProfile, currentSessionId]);
 
   useEffect(() => {
@@ -236,6 +243,20 @@ export function TeacherDashboardPage() {
       await refreshSessionDetails();
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Unable to revoke student session.');
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleGenerateSchedule() {
+    if (!currentSessionId || busyAction || selectedSession?.status !== 'roster') return;
+    setErrorMessage(null);
+    setBusyAction('generate-schedule');
+    try {
+      await buildTeacherSchedule(currentSessionId);
+      await Promise.all([refreshSessions(), refreshSessionDetails()]);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to generate the schedule.');
     } finally {
       setBusyAction(null);
     }
@@ -718,32 +739,62 @@ export function TeacherDashboardPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-6">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Scheduled Pairs &amp; Round Controls
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            Locks the confirmed roster (&ge; 2 students) into N shift-by-one
-            pairs and steps through rounds in ascending order: Start Round,
-            Pause, Resume, Abandon Round, and Close Session.
-          </p>
-
-          <div className="mt-5 border-t border-slate-200 pt-4 text-xs text-slate-600">
-            <div className="font-medium text-slate-800">
-              Session Lifecycle States
-            </div>
-            <p className="mt-1 leading-relaxed">
-              {Object.values(SESSION_STATUS_LABELS).join(' · ')}
-            </p>
-            <div className="mt-3 font-medium text-slate-800">
-              Round Lifecycle States
-            </div>
-            <p className="mt-1 leading-relaxed">
-              {Object.values(ROUND_STATUS_LABELS).join(' · ')}
+      <div className="rounded-xl border border-slate-200 bg-white p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900">Scheduled Pairs</h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              Generate the complete rotation once. Every student becomes Detective once
+              and Secret Keeper once; each pair contains two different students.
             </p>
           </div>
+          {selectedSession?.status === 'roster' ? (
+            <button
+              type="button"
+              onClick={handleGenerateSchedule}
+              disabled={busyAction !== null || roster.length < 2}
+              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {busyAction === 'generate-schedule' ? 'Generating...' : 'Generate Schedule'}
+            </button>
+          ) : null}
         </div>
+        {selectedSession?.status === 'roster' && roster.length < 2 ? (
+          <p className="mt-3 text-sm text-amber-700">Add at least 2 students before generating the schedule.</p>
+        ) : null}
+        {schedulePairs.length === 0 ? (
+          <p className="mt-4 text-sm text-slate-500">No schedule generated yet.</p>
+        ) : (
+          <div className="mt-5 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
+                  <th className="py-2 pr-4">Round</th>
+                  <th className="py-2 pr-4">Detective</th>
+                  <th className="py-2 pr-4">Secret Keeper</th>
+                  <th className="py-2">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {schedulePairs.map((pair) => (
+                  <tr key={pair.id}>
+                    <td className="py-2.5 pr-4 font-medium text-slate-900">{pair.round_number}</td>
+                    <td className="py-2.5 pr-4">{roster.find((student) => student.sessionStudentId === pair.detective_student_id)?.displayName ?? '—'}</td>
+                    <td className="py-2.5 pr-4">{roster.find((student) => student.sessionStudentId === pair.secret_keeper_student_id)?.displayName ?? '—'}</td>
+                    <td className="py-2.5 text-xs text-slate-600">{pair.status.replace('_', ' ')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="mt-5 border-t border-slate-200 pt-4 text-xs text-slate-600">
+          <div className="font-medium text-slate-800">Session Lifecycle States</div>
+          <p className="mt-1 leading-relaxed">{Object.values(SESSION_STATUS_LABELS).join(' · ')}</p>
+          <div className="mt-3 font-medium text-slate-800">Round Lifecycle States</div>
+          <p className="mt-1 leading-relaxed">{Object.values(ROUND_STATUS_LABELS).join(' · ')}</p>
+        </div>
+      </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-6">
           <h2 className="text-lg font-semibold text-slate-900">
@@ -767,7 +818,6 @@ export function TeacherDashboardPage() {
             </li>
           </ul>
         </div>
-      </div>
     </ScreenShell>
   );
 }
