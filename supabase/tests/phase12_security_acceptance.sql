@@ -325,18 +325,25 @@ BEGIN
      OR has_table_privilege('anon', 'public.game_events', 'SELECT') THEN
     RAISE EXCEPTION 'Anonymous callers must not have game table SELECT privileges';
   END IF;
-  IF has_schema_privilege('anon', 'app_private', 'USAGE')
-     OR has_function_privilege('anon', 'app_private.handle_new_teacher_user()', 'EXECUTE')
-     OR has_function_privilege('authenticated', 'app_private.handle_new_teacher_user()', 'EXECUTE') THEN
-    RAISE EXCEPTION 'Internal app_private schema or trigger helpers must not be directly callable by browser roles';
-  END IF;
   IF has_function_privilege('anon', 'public.secret_keeper_room()', 'EXECUTE')
      OR has_function_privilege('anon', 'public.eliminate_room(uuid,uuid,uuid)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.submit_final_guess(uuid,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Anonymous callers must not execute protected game RPCs';
   END IF;
 END;
-$$;
+$;
+
+-- Check internal helper grants as postgres (the anon role has no schema USAGE).
+RESET ROLE;
+DO $
+BEGIN
+  IF has_schema_privilege('anon', 'app_private', 'USAGE')
+     OR has_function_privilege('anon', 'app_private.handle_new_teacher_user()', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'app_private.handle_new_teacher_user()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Internal app_private schema or trigger helpers must not be directly callable by browser roles';
+  END IF;
+END;
+$;
 
 -- Return to the trusted teacher, abandon the round, then prove all new student
 -- image access stops and the Secret Keeper receives only a safe status event.
