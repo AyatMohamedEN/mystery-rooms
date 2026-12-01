@@ -115,6 +115,15 @@ BEGIN
     RAISE EXCEPTION 'Roster must be locked';
   END IF;
 
+  IF EXISTS (
+    SELECT 1
+    FROM public.teacher_role_status trs
+    WHERE trs.session_id = v_session
+      AND trs.role_status <> 'not_completed'
+  ) THEN
+    RAISE EXCEPTION 'Role statuses must remain Not completed until a round starts';
+  END IF;
+
   -- A second call must return the existing schedule, not generate another one.
   SELECT count(*) INTO v_count
   FROM public.lock_roster_and_build_schedule(v_session);
