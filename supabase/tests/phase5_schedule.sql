@@ -10,6 +10,11 @@ DECLARE
   v_a uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
   v_b uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
   v_c uuid := 'cccccccc-cccc-4ccc-8ccc-ccccccccccc3';
+  v_d uuid := 'dddddddd-dddd-4ddd-8ddd-ddddddddddd4';
+  v_e uuid := 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee5';
+  v_f uuid := 'ffffffff-ffff-4fff-8fff-fffffffffff6';
+  v_g uuid := '77777777-7777-4777-8777-777777777777';
+  v_h uuid := '88888888-8888-4888-8888-888888888888';
   v_count integer;
   v_distinct_detectives integer;
   v_distinct_secret_keepers integer;
@@ -41,7 +46,12 @@ BEGIN
   VALUES
     (v_a, v_session, 'Student A'),
     (v_b, v_session, 'Student B'),
-    (v_c, v_session, 'Student C');
+    (v_c, v_session, 'Student C'),
+    (v_d, v_session, 'Student D'),
+    (v_e, v_session, 'Student E'),
+    (v_f, v_session, 'Student F'),
+    (v_g, v_session, 'Student G'),
+    (v_h, v_session, 'Student H');
 
   PERFORM set_config(
     'request.jwt.claims',
@@ -53,8 +63,8 @@ BEGIN
   SELECT count(*) INTO v_count
   FROM public.lock_roster_and_build_schedule(v_session);
 
-  IF v_count <> 3 THEN
-    RAISE EXCEPTION 'Expected exactly 3 pairings; got %', v_count;
+  IF v_count <> 8 THEN
+    RAISE EXCEPTION 'Expected exactly 8 pairings; got %', v_count;
   END IF;
 
   SELECT
@@ -66,8 +76,8 @@ BEGIN
   JOIN public.rotation_cycles rc ON rc.id = cp.cycle_id
   WHERE rc.session_id = v_session;
 
-  IF v_rounds <> 3 OR v_distinct_detectives <> 3 OR v_distinct_secret_keepers <> 3 THEN
-    RAISE EXCEPTION 'Schedule must have 3 unique Detectives, 3 unique Secret Keepers, and 3 rounds';
+  IF v_rounds <> 8 OR v_distinct_detectives <> 8 OR v_distinct_secret_keepers <> 8 THEN
+    RAISE EXCEPTION 'Schedule must have 8 unique Detectives, 8 unique Secret Keepers, and 8 rounds';
   END IF;
 
   IF EXISTS (
@@ -108,12 +118,12 @@ BEGIN
   -- A second call must return the existing schedule, not generate another one.
   SELECT count(*) INTO v_count
   FROM public.lock_roster_and_build_schedule(v_session);
-  IF v_count <> 3 OR (
+  IF v_count <> 8 OR (
     SELECT count(*) FROM public.cycle_pairings cp
     JOIN public.rotation_cycles rc ON rc.id = cp.cycle_id
     WHERE rc.session_id = v_session
-  ) <> 3 THEN
-    RAISE EXCEPTION 'Repeated call must return the same 3 pairings';
+  ) <> 8 THEN
+    RAISE EXCEPTION 'Repeated call must return the same 8 pairings';
   END IF;
 
   -- Roster edits must be blocked after schedule lock.
