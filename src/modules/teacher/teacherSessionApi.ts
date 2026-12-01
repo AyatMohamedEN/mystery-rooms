@@ -205,3 +205,44 @@ export async function closeTeacherSession(sessionId: string): Promise<string> {
   await cleanupRevokedStudentAuthUsers(sessionId);
   return (data as string) ?? 'cancelled';
 }
+
+
+export interface TeacherSchedulePair {
+  id: string;
+  cycle_id: string;
+  round_number: number;
+  detective_student_id: string;
+  secret_keeper_student_id: string;
+  status: 'pending' | 'in_progress' | 'satisfied';
+}
+
+export async function listTeacherSchedule(sessionId: string): Promise<TeacherSchedulePair[]> {
+  const supabase = getTeacherSupabase();
+  const {data: cycle, error: cycleError} = await supabase
+    .from('rotation_cycles')
+    .select('id')
+    .eq('session_id', sessionId)
+    .maybeSingle();
+
+  if (cycleError) throw new Error(cycleError.message);
+  if (!cycle) return [];
+
+  const {data, error} = await supabase
+    .from('cycle_pairings')
+    .select('id, cycle_id, round_number, detective_student_id, secret_keeper_student_id, status')
+    .eq('cycle_id', cycle.id)
+    .order('round_number', {ascending: true});
+
+  if (error) throw new Error(error.message);
+  return (data ?? []) as TeacherSchedulePair[];
+}
+
+export async function buildTeacherSchedule(sessionId: string): Promise<TeacherSchedulePair[]> {
+  const supabase = getTeacherSupabase();
+  const {data, error} = await supabase.rpc('lock_roster_and_build_schedule', {
+    p_session_id: sessionId,
+  });
+
+  if (error) throw new Error(error.message);
+  return (data ?? []) as TeacherSchedulePair[];
+}
