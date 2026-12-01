@@ -14,7 +14,7 @@ import {
   type TeacherJoinRequestRow,
 } from '../../types';
 import {ROLE_STATUS_ORDER} from '../schedule';
-import {SCORING_RULE_SUMMARY} from '../scoring';
+import {TeacherLeaderboard} from '../scoring/TeacherLeaderboard';
 import {
   addRosterStudent,
   approveStudentJoinRequest,
@@ -1008,28 +1008,7 @@ export function TeacherDashboardPage() {
         </div>
       </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-6">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Secret Room, Eliminations &amp; Leaderboard
-          </h2>
-          <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-slate-600">
-            <li>
-              Shows the assigned secret room image from{' '}
-              <span className="font-mono text-xs text-slate-800">
-                teacher_secret_room
-              </span>{' '}
-              while a round is active or paused.
-            </li>
-            <li>
-              Displays the Detective&apos;s active X elimination marks as
-              read-only.
-            </li>
-            <li>
-              Shows completed round outcomes, final question counts, and the
-              session leaderboard. {SCORING_RULE_SUMMARY}
-            </li>
-          </ul>
-        </div>
+        {currentSessionId ? <TeacherLeaderboard sessionId={currentSessionId} /> : null}
     </ScreenShell>
   );
 }
