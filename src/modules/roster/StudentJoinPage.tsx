@@ -100,22 +100,31 @@ export function StudentJoinPage() {
 
     let cancelled = false;
     let claiming = false;
+    let polling = false;
 
     async function checkStatus() {
-      if (cancelled || claiming || !requestId || !claimSecret) return;
+      if (cancelled || polling || claiming || !requestId || !claimSecret) return;
+      polling = true;
       try {
         const res = await pollStudentJoinStatus(requestId, claimSecret);
-        if (cancelled) return;
+        if (cancelled || claiming) return;
         setRequestStatus(res.status);
 
         if (res.status === 'approved') {
           claiming = true;
-          const cred = await claimApprovedStudentJoin(requestId, claimSecret);
-          if (!cancelled) {
-            setClaimSecret(null);
-            setRequestId(null);
-            activateStudentCredential(cred);
-            navigate(ROUTES.waiting);
+          try {
+            const cred = await claimApprovedStudentJoin(requestId, claimSecret, {
+              shouldApply: () => !cancelled,
+            });
+            if (!cancelled) {
+              setClaimSecret(null);
+              setRequestId(null);
+              activateStudentCredential(cred);
+              navigate(ROUTES.waiting);
+            }
+          } catch (claimErr) {
+            claiming = false;
+            throw claimErr;
           }
         }
       } catch (err) {
@@ -124,6 +133,8 @@ export function StudentJoinPage() {
             err instanceof Error ? err.message : 'Unable to check approval status.',
           );
         }
+      } finally {
+        polling = false;
       }
     }
 

@@ -3,16 +3,17 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
-import {getStudentSupabase, getTeacherSupabase, isSupabaseConfigured, setStudentAccessToken} from '../lib/supabase';
+import {getTeacherSupabase, isSupabaseConfigured} from '../lib/supabase';
 import type {StudentActiveCredential, TeacherProfile} from '../types';
 import {
   loadCurrentTeacherProfile,
   signInTeacherWithUsernamePassword,
 } from '../modules/teacher/teacherAuth';
-import {renewStudentSessionCredential} from '../modules/roster/studentJoinApi';
+import {createStudentCredentialController} from './studentCredentialController';
 
 interface InMemorySharedCode {
   code: string;
@@ -50,6 +51,17 @@ export function AuthProvider({children}: {children: ReactNode}) {
 
   const [studentCredential, setStudentCredential] = useState<StudentActiveCredential | null>(null);
   const [studentRevokedReason, setStudentRevokedReason] = useState<string | null>(null);
+  const studentControllerRef = useRef<ReturnType<typeof createStudentCredentialController> | null>(
+    null,
+  );
+  if (!studentControllerRef.current) {
+    studentControllerRef.current = createStudentCredentialController({
+      onChange: ({credential, revokedReason}) => {
+        setStudentCredential(credential);
+        setStudentRevokedReason(revokedReason);
+      },
+    });
+  }
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -136,37 +148,16 @@ export function AuthProvider({children}: {children: ReactNode}) {
   }, []);
 
   const activateStudentCredential = useCallback((credential: StudentActiveCredential) => {
-    setStudentRevokedReason(null);
-    setStudentCredential(credential);
+    studentControllerRef.current?.activate(credential);
   }, []);
 
   const clearStudentCredential = useCallback((reason: string | null = null) => {
-    setStudentCredential(null);
-    setStudentRevokedReason(reason);
-    if (isSupabaseConfigured) {
-      const studentClient = getStudentSupabase();
-      studentClient.removeAllChannels().catch(() => undefined);
-      setStudentAccessToken(null);
-    }
+    studentControllerRef.current?.clear(reason);
   }, []);
 
-  const renewStudentNow = useCallback(async (): Promise<boolean> => {
-    if (!studentCredential || !isSupabaseConfigured) {
-      return false;
-    }
-    try {
-      const updated = await renewStudentSessionCredential(studentCredential);
-      setStudentCredential(updated);
-      return true;
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Your student session has ended. Enter the shared code again to request approval.';
-      clearStudentCredential(message);
-      return false;
-    }
-  }, [studentCredential, clearStudentCredential]);
+  const renewStudentNow = useCallback((): Promise<boolean> => {
+    return studentControllerRef.current?.renewNow() ?? Promise.resolve(false);
+  }, []);
 
   // Automatic 30-minute student session renewal while active
   useEffect(() => {

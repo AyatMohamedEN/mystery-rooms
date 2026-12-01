@@ -1,4 +1,4 @@
-import {getStudentSupabase, invokeEdgeFunction, setStudentAccessToken} from '../../lib/supabase';
+import {invokeEdgeFunction, setStudentAccessToken} from '../../lib/supabase';
 import type {
   JoinRequestStatus,
   StudentActiveCredential,
@@ -25,6 +25,10 @@ export interface PollJoinStatusResult {
   status: JoinRequestStatus;
   session_id: string;
   expires_at: string;
+}
+
+export interface CredentialSyncOptions {
+  shouldApply?: () => boolean;
 }
 
 interface EdgeSessionPayload {
@@ -76,18 +80,19 @@ export async function pollStudentJoinStatus(
 export async function claimApprovedStudentJoin(
   requestId: string,
   claimSecret: string,
+  options?: CredentialSyncOptions,
 ): Promise<StudentActiveCredential> {
   const payload = await invokeEdgeFunction<EdgeSessionPayload>('student-claim-join', {
     request_id: requestId,
     claim_secret: claimSecret,
   });
 
-  const supabase = getStudentSupabase();
   if (!payload.session?.access_token || !payload.session?.refresh_token) {
     throw new Error('The approved student session did not include valid session credentials.');
   }
-  setStudentAccessToken(payload.session.access_token);
-  await supabase.realtime.setAuth(payload.session.access_token);
+  if (!options?.shouldApply || options.shouldApply()) {
+    await setStudentAccessToken(payload.session.access_token);
+  }
 
   return {
     accessToken: payload.session.access_token,
@@ -103,6 +108,7 @@ export async function claimApprovedStudentJoin(
 
 export async function renewStudentSessionCredential(
   current: StudentActiveCredential,
+  options?: CredentialSyncOptions,
 ): Promise<StudentActiveCredential> {
   const payload = await invokeEdgeFunction<EdgeSessionPayload>(
     'student-session-renew',
@@ -110,12 +116,12 @@ export async function renewStudentSessionCredential(
     current.accessToken,
   );
 
-  const supabase = getStudentSupabase();
   if (!payload.session?.access_token || !payload.session?.refresh_token) {
     throw new Error('The renewed student session did not include valid session credentials.');
   }
-  setStudentAccessToken(payload.session.access_token);
-  await supabase.realtime.setAuth(payload.session.access_token);
+  if (!options?.shouldApply || options.shouldApply()) {
+    await setStudentAccessToken(payload.session.access_token);
+  }
 
   return {
     accessToken: payload.session.access_token,
