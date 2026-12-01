@@ -20,7 +20,7 @@ GRANT EXECUTE ON FUNCTION
   app_private.can_read_room_image(text)
 TO authenticated;
 
-DO $
+DO $phase12$
 DECLARE
   v_teacher uuid := gen_random_uuid();
   v_session uuid := gen_random_uuid();
@@ -136,7 +136,7 @@ BEGIN
   PERFORM set_config('app.phase12_secret_room', v_secret_room::text, true);
   PERFORM set_config('app.phase12_secret_image_key', v_secret_image_key, true);
 END;
-$$;
+$phase12$;
 
 -- Browser role privilege invariants and the authenticated Detective context.
 SET LOCAL ROLE authenticated;
