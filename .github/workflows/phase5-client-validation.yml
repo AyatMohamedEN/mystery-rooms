@@ -1,4 +1,5 @@
 name: Phase 5 client validation
+# Runs the same checks as the repository-wide client-validation workflow.
 
 on:
   pull_request:
