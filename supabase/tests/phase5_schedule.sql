@@ -30,8 +30,8 @@ BEGIN
     now()
   ) ON CONFLICT (id) DO NOTHING;
 
-  INSERT INTO public.profiles (id, display_name)
-  VALUES (v_teacher, 'Phase 5 Teacher')
+  INSERT INTO public.profiles (id, display_name, username)
+  VALUES (v_teacher, 'Phase 5 Teacher', 'phase5_test')
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.game_sessions (id, teacher_id, title, status, rules_version)
