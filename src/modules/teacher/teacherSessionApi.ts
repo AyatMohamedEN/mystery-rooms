@@ -53,6 +53,19 @@ export async function addRosterStudent(
   return data as string;
 }
 
+export async function importRoomImagesFromDropbox(): Promise<{
+  imported: number;
+  already_imported: boolean;
+  count: number;
+}> {
+  const token = await getTeacherAccessToken();
+  return invokeEdgeFunction<{
+    imported: number;
+    already_imported: boolean;
+    count: number;
+  }>('room-catalog-import', {}, token);
+}
+
 export async function issueSharedSessionCode(sessionId: string): Promise<{
   access_code_id: string;
   expires_at: string;

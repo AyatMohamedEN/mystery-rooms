@@ -20,6 +20,7 @@ import {
   approveStudentJoinRequest,
   closeTeacherSession,
   issueSharedSessionCode,
+  importRoomImagesFromDropbox,
   listActiveStudentSessions,
   listTeacherJoinRequests,
   listTeacherRoleStatus,
@@ -55,6 +56,7 @@ export function TeacherDashboardPage() {
   const [confirmCloseSession, setConfirmCloseSession] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [roomImportMessage, setRoomImportMessage] = useState<string | null>(null);
 
   const selectedSession = useMemo(
     () => sessions.find((s) => s.id === activeTeacherSessionId) ?? sessions[0] ?? null,
@@ -262,6 +264,25 @@ export function TeacherDashboardPage() {
     }
   }
 
+  async function handleImportRoomImages() {
+    if (busyAction) return;
+    setErrorMessage(null);
+    setRoomImportMessage(null);
+    setBusyAction('import-rooms');
+    try {
+      const result = await importRoomImagesFromDropbox();
+      setRoomImportMessage(
+        result.already_imported
+          ? 'The 10 room images are already in the private library.'
+          : `Successfully imported ${result.imported} room images into the private library.`,
+      );
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to import room images.');
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   async function handleCloseSession() {
     if (!currentSessionId || busyAction) return;
     setErrorMessage(null);
@@ -331,6 +352,32 @@ export function TeacherDashboardPage() {
               {errorMessage}
             </div>
           ) : null}
+
+          <div className="rounded-xl border border-slate-200 bg-white p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900">Room Image Library</h2>
+                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">
+                  Import the ten living-room images from the shared Dropbox folder into the private
+                  Supabase image bucket and create the matching room catalogue entries. This does
+                  not start a round or change any classroom schedule.
+                </p>
+                {roomImportMessage ? (
+                  <p role="status" className="mt-2 text-sm font-medium text-emerald-700">
+                    {roomImportMessage}
+                  </p>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={handleImportRoomImages}
+                className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {busyAction === 'import-rooms' ? 'Importing images...' : 'Import 10 Room Images'}
+              </button>
+            </div>
+          </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
