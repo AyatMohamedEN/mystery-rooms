@@ -318,7 +318,7 @@ $$;
 -- Anonymous callers have no direct read or protected RPC privileges.
 RESET ROLE;
 SET LOCAL ROLE anon;
-DO $$
+DO $anoncheck$
 BEGIN
   IF has_table_privilege('anon', 'public.room_catalog', 'SELECT')
      OR has_table_privilege('anon', 'public.secrets', 'SELECT')
@@ -331,11 +331,11 @@ BEGIN
     RAISE EXCEPTION 'Anonymous callers must not execute protected game RPCs';
   END IF;
 END;
-$;
+$anoncheck$;
 
 -- Check internal helper grants as postgres (the anon role has no schema USAGE).
 RESET ROLE;
-DO $
+DO $apppriv$
 BEGIN
   IF has_schema_privilege('anon', 'app_private', 'USAGE')
      OR has_function_privilege('anon', 'app_private.handle_new_teacher_user()', 'EXECUTE')
@@ -343,7 +343,7 @@ BEGIN
     RAISE EXCEPTION 'Internal app_private schema or trigger helpers must not be directly callable by browser roles';
   END IF;
 END;
-$;
+$apppriv$;
 
 -- Return to the trusted teacher, abandon the round, then prove all new student
 -- image access stops and the Secret Keeper receives only a safe status event.
